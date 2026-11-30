@@ -1512,7 +1512,7 @@ function extRenderModule1(params) {
   const totalProfit = settleProfit + expiredProfit;
 
   profitEl.innerHTML = [
-    `<div>售券利润 = (¥${P.toFixed(2)} − ¥${C.toFixed(2)}) × ${(V * NR).toFixed(0)}(V×NR) = <b style="color:${couponProfit >= 0 ? 'var(--green)' : 'var(--red)'}">¥${fmtMoney(couponProfit)}</b></div>`,
+    `<div>售券利润 = (¥${P.toFixed(2)} − ¥${C.toFixed(2)}) × ${V} × ${(NR * 100).toFixed(0)}% = <b style="color:${couponProfit >= 0 ? 'var(--green)' : 'var(--red)'}">¥${fmtMoney(couponProfit)}</b></div>`,
     `<div>订单利润 = (¥${T} − ¥${D}) × ${params.orderMargin}% × ${redeemed.toFixed(0)} = <b style="color:var(--green)">¥${fmtMoney(orderProfit)}</b></div>`,
     `<div>服务费利润 = ¥${D} × ${(sfR * 100).toFixed(1)}% × ${redeemed.toFixed(0)} = <b style="color:var(--green)">¥${fmtMoney(serviceFeeProfit)}</b></div>`,
     `<div>− 达人成本 <b style="color:var(--red)">¥${fmtMoney(commCost)}</b></div>`,
@@ -1523,7 +1523,7 @@ function extRenderModule1(params) {
     `<div>− 运营成本 <b style="color:var(--red)">¥${fmtMoney(opsCost)}</b></div>`,
     `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);font-weight:700;font-size:13px">`,
     `挣钱口径净利润 <b style="color:${settleProfit >= 0 ? 'var(--green)' : 'var(--red)'}">¥${fmtMoney(settleProfit)}</b> <span style="color:var(--muted);font-weight:400">净利率 ${(settleMargin * 100).toFixed(2)}%</span></div>`,
-    `<div>＋ 过期利润 = (¥${P.toFixed(2)}−¥${C.toFixed(2)}) × ${(V * (1 - R) * NR).toFixed(0)}(V×(1-R)×NR) = <b style="color:var(--green)">¥${fmtMoney(expiredProfit)}</b> <span style="color:var(--muted)">（未核销未退款部分）</span></div>`,
+    `<div>＋ 过期利润 = (¥${P.toFixed(2)}−¥${C.toFixed(2)}) × ${V} × ${(NR * 100).toFixed(0)}% × ${((1 - R) * 100).toFixed(0)}% = <b style="color:var(--green)">¥${fmtMoney(expiredProfit)}</b> <span style="color:var(--muted)">（未核销未退款部分）</span></div>`,
     `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);font-weight:700;font-size:13px">`,
     `综合利润（含过期收入） <b style="color:${totalProfit >= 0 ? 'var(--green)' : 'var(--red)'}">¥${fmtMoney(totalProfit)}</b></div>`,
   ].join('');
@@ -1742,7 +1742,7 @@ function extRenderResult(params) {
   const cards = [
     { label: 'GMV', value: `¥${fmtMoney(gmv)}`, sub: `¥${P.toFixed(2)} × ${V} × ${(NR * 100).toFixed(0)}%`, cls: 'highlight' },
     { label: '订单量', value: V.toLocaleString(), sub: `月销${V}套(${qty}张/套)`, cls: '' },
-    { label: '售卖券利润（含过期收入）', value: `¥${fmtMoney(couponProfit + expiredProfit)}`, sub: `(¥${P.toFixed(2)}−¥${C.toFixed(2)})×${(V*NR).toFixed(0)}(V×NR) + 过期${(V*(1-R)*NR).toFixed(0)}`, cls: (couponProfit + expiredProfit) >= 0 ? 'pos' : 'neg' },
+    { label: '售卖券利润（含过期收入）', value: `¥${fmtMoney(couponProfit + expiredProfit)}`, sub: `(¥${P.toFixed(2)}−¥${C.toFixed(2)})×${V}×${(NR*100).toFixed(0)}% + 过期×${((1-R)*100).toFixed(0)}%`, cls: (couponProfit + expiredProfit) >= 0 ? 'pos' : 'neg' },
     { label: '核销订单佣金额', value: `¥${fmtMoney(orderComm)}`, sub: `(¥${T}−¥${D})×${params.orderMargin}%×${redeemed.toFixed(0)}`, cls: 'pos' },
     { label: '服务费利润', value: `¥${fmtMoney(serviceFeeProfit)}`, sub: `¥${D}×${(sfR * 100).toFixed(1)}%×${redeemed.toFixed(0)}`, cls: serviceFeeProfit > 0 ? 'pos' : '' },
     { label: '净利润（挣钱口径）', value: `¥${fmtMoney(settleProfit)}`, sub: '售卖口径 · 不含过期收入', cls: settleProfit >= 0 ? 'pos' : 'neg' },
