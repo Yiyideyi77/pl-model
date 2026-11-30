@@ -3061,12 +3061,12 @@ function renderCargo() {
     const settleMargin = tGmv > 0 ? tSettleProfit / tGmv : 0;
     const cards = [
       { label: 'GMV', value: `¥${fmtMoney(tGmv)}`, sub: `共${extScenarios.length}个场景汇总`, cls: 'highlight' },
-      { label: '售卖券利润（含过期利润）', value: `¥${fmtMoney(tCouponProfit + tExpiredProfit)}`, sub: `售卖利润${fmtMoney(tCouponProfit)} + 过期${fmtMoney(tExpiredProfit)}`, cls: (tCouponProfit + tExpiredProfit) >= 0 ? 'pos' : 'neg' },
+      { label: '售券利润', value: `¥${fmtMoney(tCouponProfit)}`, sub: `(P-C)×V×NR = ¥${fmtMoney(tCouponProfit)}`, cls: tCouponProfit >= 0 ? 'pos' : 'neg' },
+      { label: '过期利润', value: `¥${fmtMoney(tExpiredProfit)}`, sub: `P×V×(1-R)×NR = ¥${fmtMoney(tExpiredProfit)}`, cls: tExpiredProfit > 0 ? 'pos' : '' },
       { label: '核销订单佣金额', value: `¥${fmtMoney(tOrderComm)}`, sub: '优惠后金额×佣金率×核销量', cls: 'pos' },
       { label: '服务费利润', value: `¥${fmtMoney(tServiceFeeProfit)}`, sub: '优惠金额×16%×核销量', cls: tServiceFeeProfit > 0 ? 'pos' : '' },
-      { label: '净利润（挣钱口径）', value: `¥${fmtMoney(tSettleProfit)}`, sub: '售卖口径 · 不含过期利润', cls: tSettleProfit >= 0 ? 'pos' : 'neg' },
+      { label: '净利润（挣钱口径）', value: `¥${fmtMoney(tSettleProfit)}`, sub: '售券利润+订单佣金+服务费−达人−投流−平台−发票−通道−运营−固定', cls: tSettleProfit >= 0 ? 'pos' : 'neg' },
       { label: '净利率', value: `${(settleMargin * 100).toFixed(2)}%`, sub: '净利润/GMV · 挣钱口径', cls: settleMargin >= 0 ? 'pos' : 'neg' },
-      { label: '综合净利润', value: `¥${fmtMoney(tNetProfit)}`, sub: '含过期利润', cls: tNetProfit >= 0 ? 'pos' : 'neg' },
       { label: '达人佣金额', value: `¥${fmtMoney(tDarenCost)}`, sub: '剔除退款后的售券GMV', cls: tDarenCost > 0 ? 'warn' : '' },
       { label: '投流费用', value: `¥${fmtMoney(tAdCost)}`, sub: 'GMV×投流率', cls: tAdCost > 0 ? 'warn' : '' },
       { label: '平台抽佣', value: `¥${fmtMoney(tPlatCost)}`, sub: '剔除退款后的售券GMV', cls: tPlatCost > 0 ? 'warn' : '' },
