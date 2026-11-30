@@ -1147,7 +1147,7 @@
               <label>核销订单佣金率</label>
               <input type="number" class="num-input pct" id="ext.orderMargin" value="0.5" min="0" max="100" step="0.05" autocomplete="off">
             </div>
-            <div class="field with-suffix" data-suffix="张">
+            <div class="field with-suffix" data-suffix="套">
               <label>月销量</label>
               <input type="number" class="num-input pct" id="ext.volume" value="5400" min="0" step="100" autocomplete="off">
             </div>
@@ -1741,7 +1741,7 @@ function extRenderResult(params) {
 
   const cards = [
     { label: 'GMV', value: `¥${fmtMoney(gmv)}`, sub: `¥${P.toFixed(2)} × ${V} × ${(NR * 100).toFixed(0)}%`, cls: 'highlight' },
-    { label: '订单量', value: V.toLocaleString(), sub: `月销${V}套(${qty}张/套)`, cls: '' },
+    { label: '月销量', value: `${V.toLocaleString()}套`, sub: `优惠券数量${(V * qty).toLocaleString()}张（${V.toLocaleString()}套 × ${qty}张/套）`, cls: '' },
     { label: '售卖券利润（含过期收入）', value: `¥${fmtMoney(couponProfit + expiredProfit)}`, sub: `(¥${P.toFixed(2)}−¥${C.toFixed(2)})×${V}×${(NR*100).toFixed(0)}% + 过期×${((1-R)*100).toFixed(0)}%`, cls: (couponProfit + expiredProfit) >= 0 ? 'pos' : 'neg' },
     { label: '核销订单佣金额', value: `¥${fmtMoney(orderComm)}`, sub: `(¥${T}−¥${D})×${params.orderMargin}%×${redeemed.toFixed(0)}`, cls: 'pos' },
     { label: '服务费利润', value: `¥${fmtMoney(serviceFeeProfit)}`, sub: `¥${D}×${(sfR * 100).toFixed(1)}%×${redeemed.toFixed(0)}`, cls: serviceFeeProfit > 0 ? 'pos' : '' },
