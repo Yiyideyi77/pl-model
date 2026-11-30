@@ -3008,33 +3008,43 @@ function renderCargo() {
   if (extScenarios.length === 0) {
     sumEl.innerHTML = '<div class="empty" style="padding:24px;text-align:center;color:var(--muted)">暂无加油场景</div>';
   } else {
-    let tGasRev = 0, tGasGross = 0, tGasNet = 0, tGasSettle = 0;
+    let tGasRev = 0, tGasNet = 0, tGasSettle = 0;
     let rows = extScenarios.map(s => {
       const d = s.extData;
-      const gasRev = d.gmv, gasGross = d.couponProfit + d.expiredProfit + d.orderComm + (d.serviceFeeProfit || 0);
-      const gasNet = d.netProfit, gasMargin = d.settleMargin;
-      tGasRev += gasRev; tGasGross += gasGross; tGasNet += gasNet; tGasSettle += d.settleProfit;
+      const gasRev = d.gmv;
+      const gasNet = d.netProfit;  // 综合净利润 = settleProfit + expiredProfit
+      const gasSettle = d.settleProfit;  // 净利润（挣钱口径）
+      const compMargin = gasRev > 0 ? gasNet / gasRev : 0;  // 综合净利率
+      tGasRev += gasRev; tGasNet += gasNet; tGasSettle += gasSettle;
       const origIdx = scenarios.indexOf(s);
       return `<tr>
         <td>${s.name}</td>
         <td style="text-align:right">${fmt(gasRev)}</td>
-        <td style="text-align:right">${fmt(gasGross)}</td>
         <td style="text-align:right;color:${gasNet >= 0 ? 'var(--green)' : 'var(--red)'}">${fmt(gasNet)}</td>
-        <td style="text-align:right">${fmtPct(gasMargin)}</td>
+        <td style="text-align:right;color:${compMargin >= 0 ? 'var(--green)' : 'var(--red)'}">${fmtPct(compMargin)}</td>
+        <td style="text-align:right;color:${gasSettle >= 0 ? 'var(--green)' : 'var(--red)'}">${fmt(gasSettle)}</td>
+        <td style="text-align:right;color:${d.settleMargin >= 0 ? 'var(--green)' : 'var(--red)'}">${fmtPct(d.settleMargin)}</td>
         <td style="text-align:center"><button class="del" onclick="scenarios.splice(${origIdx},1);persistScenarios();renderCargo()">×</button></td>
       </tr>`;
     }).join('');
+    const tCompMargin = tGasRev > 0 ? tGasNet / tGasRev : 0;
+    const tSettleMargin = tGasRev > 0 ? tGasSettle / tGasRev : 0;
     sumEl.innerHTML = `<thead><tr>
       <th>场景</th>
-      <th style="text-align:right">加油GMV</th><th style="text-align:right">加油总收入</th><th style="text-align:right">加油净利润</th><th style="text-align:right">加油净利率</th>
+      <th style="text-align:right">月GMV收入</th>
+      <th style="text-align:right">综合净利润（含过期收入）</th>
+      <th style="text-align:right">综合净利率</th>
+      <th style="text-align:right">净利润</th>
+      <th style="text-align:right">净利率</th>
       <th style="text-align:center">操作</th>
     </tr></thead><tbody>${rows}
     <tr style="font-weight:700;border-top:2px solid var(--border);background:#f8fafc">
       <td>合计/均值</td>
       <td style="text-align:right">${fmt(tGasRev)}</td>
-      <td style="text-align:right">${fmt(tGasGross)}</td>
       <td style="text-align:right;color:${tGasNet >= 0 ? 'var(--green)' : 'var(--red)'}">${fmt(tGasNet)}</td>
-      <td style="text-align:right">${tGasRev > 0 ? fmtPct(tGasSettle / tGasRev) : '—'}</td>
+      <td style="text-align:right;color:${tCompMargin >= 0 ? 'var(--green)' : 'var(--red)'}">${fmtPct(tCompMargin)}</td>
+      <td style="text-align:right;color:${tGasSettle >= 0 ? 'var(--green)' : 'var(--red)'}">${fmt(tGasSettle)}</td>
+      <td style="text-align:right;color:${tSettleMargin >= 0 ? 'var(--green)' : 'var(--red)'}">${fmtPct(tSettleMargin)}</td>
       <td></td>
     </tr></tbody>`;
   }
