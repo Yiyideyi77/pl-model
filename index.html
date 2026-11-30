@@ -1745,7 +1745,7 @@ function extRenderResult(params) {
     { label: '售卖券利润（含过期利润）', value: `¥${fmtMoney(couponProfit + expiredProfit)}`, sub: `(¥${P.toFixed(2)}−¥${C.toFixed(2)})×${V.toLocaleString()}×${(NR*100).toFixed(0)}% + ¥${P.toFixed(2)}×${V.toLocaleString()}×${((1-R)*100).toFixed(0)}%×${(NR*100).toFixed(0)}% = ¥${fmtMoney(couponProfit + expiredProfit)}`, cls: (couponProfit + expiredProfit) >= 0 ? 'pos' : 'neg' },
     { label: '核销订单佣金额', value: `¥${fmtMoney(orderComm)}`, sub: `(¥${T}−¥${D}) × ${params.orderMargin}% × ${redeemed.toFixed(0)} = ¥${fmtMoney(orderComm)}`, cls: 'pos' },
     { label: '服务费利润', value: `¥${fmtMoney(serviceFeeProfit)}`, sub: `¥${D} × ${(sfR * 100).toFixed(1)}% × ${redeemed.toFixed(0)} = ¥${fmtMoney(serviceFeeProfit)}`, cls: serviceFeeProfit > 0 ? 'pos' : '' },
-    { label: '净利润（挣钱口径）', value: `¥${fmtMoney(settleProfit)}`, sub: `售券利润−过期利润+订单佣金+服务费−达人−投流−平台−发票−通道−运营−固定 = ¥${fmtMoney(settleProfit)}`, cls: settleProfit >= 0 ? 'pos' : 'neg' },
+    { label: '净利润（挣钱口径）', value: `¥${fmtMoney(settleProfit)}`, sub: `售券利润+过期利润+订单佣金+服务费−达人−投流−平台−发票−通道−运营−固定 = ¥${fmtMoney(settleProfit)}`, cls: settleProfit >= 0 ? 'pos' : 'neg' },
     { label: '净利率', value: `${(settleMargin * 100).toFixed(2)}%`, sub: `净利润¥${fmtMoney(settleProfit)} / GMV¥${fmtMoney(gmv)} = ${(settleMargin * 100).toFixed(2)}%`, cls: settleMargin >= 0 ? 'pos' : 'neg' },
     { label: '综合净利润', value: `¥${fmtMoney(netProfit)}`, sub: `净利润¥${fmtMoney(settleProfit)} + 过期利润¥${fmtMoney(expiredProfit)} = ¥${fmtMoney(netProfit)}`, cls: netProfit >= 0 ? 'pos' : 'neg' },
     { label: '达人佣金额', value: `¥${fmtMoney(darenCost)}`, sub: `¥${P.toFixed(2)} × ${redeemed.toFixed(0)} × ${(NR*100).toFixed(0)}% × ${params.commission}% = ¥${fmtMoney(darenCost)}`, cls: darenCost > 0 ? 'warn' : '' },
