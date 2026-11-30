@@ -1740,17 +1740,17 @@ function extRenderResult(params) {
   const netProfit = settleProfit + expiredProfit;
 
   const cards = [
-    { label: 'GMV', value: `¥${fmtMoney(gmv)}`, sub: `¥${P.toFixed(2)} × ${V} × ${(NR * 100).toFixed(0)}%`, cls: 'highlight' },
+    { label: 'GMV', value: `¥${fmtMoney(gmv)}`, sub: `¥${P.toFixed(2)} × ${V.toLocaleString()} × ${(NR * 100).toFixed(0)}% = ¥${fmtMoney(gmv)}`, cls: 'highlight' },
     { label: '月销量', value: `${V.toLocaleString()}套`, sub: `优惠券数量${(V * qty).toLocaleString()}张（${V.toLocaleString()}套 × ${qty}张/套）`, cls: '' },
-    { label: '售卖券利润（含过期收入）', value: `¥${fmtMoney(couponProfit + expiredProfit)}`, sub: `(¥${P.toFixed(2)}−¥${C.toFixed(2)})×${V}×${(NR*100).toFixed(0)}% + 过期×${((1-R)*100).toFixed(0)}%`, cls: (couponProfit + expiredProfit) >= 0 ? 'pos' : 'neg' },
-    { label: '核销订单佣金额', value: `¥${fmtMoney(orderComm)}`, sub: `(¥${T}−¥${D})×${params.orderMargin}%×${redeemed.toFixed(0)}`, cls: 'pos' },
-    { label: '服务费利润', value: `¥${fmtMoney(serviceFeeProfit)}`, sub: `¥${D}×${(sfR * 100).toFixed(1)}%×${redeemed.toFixed(0)}`, cls: serviceFeeProfit > 0 ? 'pos' : '' },
-    { label: '净利润（挣钱口径）', value: `¥${fmtMoney(settleProfit)}`, sub: '售卖口径 · 不含过期收入', cls: settleProfit >= 0 ? 'pos' : 'neg' },
-    { label: '净利率', value: `${(settleMargin * 100).toFixed(2)}%`, sub: `净利润/GMV · 挣钱口径`, cls: settleMargin >= 0 ? 'pos' : 'neg' },
-    { label: '综合净利润', value: `¥${fmtMoney(netProfit)}`, sub: '含过期收入', cls: netProfit >= 0 ? 'pos' : 'neg' },
-    { label: '达人佣金额', value: `¥${fmtMoney(darenCost)}`, sub: `剔除退款后的售券GMV×${params.commission}%`, cls: darenCost > 0 ? 'warn' : '' },
-    { label: '投流费用', value: `¥${fmtMoney(adCost)}`, sub: `GMV×${params.ad}%`, cls: adCost > 0 ? 'warn' : '' },
-    { label: '平台抽佣', value: `¥${fmtMoney(platCost)}`, sub: `剔除退款后的售券GMV×${params.platform}%`, cls: platCost > 0 ? 'warn' : '' },
+    { label: '售卖券利润（含过期收入）', value: `¥${fmtMoney(couponProfit + expiredProfit)}`, sub: `(¥${P.toFixed(2)}−¥${C.toFixed(2)})×${V.toLocaleString()}×${(NR*100).toFixed(0)}% + ¥${P.toFixed(2)}×${V.toLocaleString()}×${((1-R)*100).toFixed(0)}%×${(NR*100).toFixed(0)}% = ¥${fmtMoney(couponProfit + expiredProfit)}`, cls: (couponProfit + expiredProfit) >= 0 ? 'pos' : 'neg' },
+    { label: '核销订单佣金额', value: `¥${fmtMoney(orderComm)}`, sub: `(¥${T}−¥${D}) × ${params.orderMargin}% × ${redeemed.toFixed(0)} = ¥${fmtMoney(orderComm)}`, cls: 'pos' },
+    { label: '服务费利润', value: `¥${fmtMoney(serviceFeeProfit)}`, sub: `¥${D} × ${(sfR * 100).toFixed(1)}% × ${redeemed.toFixed(0)} = ¥${fmtMoney(serviceFeeProfit)}`, cls: serviceFeeProfit > 0 ? 'pos' : '' },
+    { label: '净利润（挣钱口径）', value: `¥${fmtMoney(settleProfit)}`, sub: `售券利润−过期收入+订单佣金+服务费−达人−投流−平台−发票−通道−运营−固定 = ¥${fmtMoney(settleProfit)}`, cls: settleProfit >= 0 ? 'pos' : 'neg' },
+    { label: '净利率', value: `${(settleMargin * 100).toFixed(2)}%`, sub: `净利润¥${fmtMoney(settleProfit)} / GMV¥${fmtMoney(gmv)} = ${(settleMargin * 100).toFixed(2)}%`, cls: settleMargin >= 0 ? 'pos' : 'neg' },
+    { label: '综合净利润', value: `¥${fmtMoney(netProfit)}`, sub: `净利润¥${fmtMoney(settleProfit)} + 过期收入¥${fmtMoney(expiredProfit)} = ¥${fmtMoney(netProfit)}`, cls: netProfit >= 0 ? 'pos' : 'neg' },
+    { label: '达人佣金额', value: `¥${fmtMoney(darenCost)}`, sub: `¥${P.toFixed(2)} × ${redeemed.toFixed(0)} × ${(NR*100).toFixed(0)}% × ${params.commission}% = ¥${fmtMoney(darenCost)}`, cls: darenCost > 0 ? 'warn' : '' },
+    { label: '投流费用', value: `¥${fmtMoney(adCost)}`, sub: `¥${P.toFixed(2)} × ${V.toLocaleString()} × ${(NR*100).toFixed(0)}% × ${params.ad}% = ¥${fmtMoney(adCost)}`, cls: adCost > 0 ? 'warn' : '' },
+    { label: '平台抽佣', value: `¥${fmtMoney(platCost)}`, sub: `¥${P.toFixed(2)} × ${redeemed.toFixed(0)} × ${(NR*100).toFixed(0)}% × ${params.platform}% = ¥${fmtMoney(platCost)}`, cls: platCost > 0 ? 'warn' : '' },
   ];
   grid.innerHTML = cards.map(c =>
     `<div class="ext-rcard ${c.cls}">
