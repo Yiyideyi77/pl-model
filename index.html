@@ -1734,10 +1734,9 @@ function extRenderResult(params) {
   const invoiceCost = P * (params.invoice / 100) * V * NR;
   const channelFee = P * (params.channelRate / 1000) * V * NR;
   const opsCost = P * ((params.opsRate || 0) / 100) * V * NR;
-  // 挣钱口径：结算净利润扣减过期利润避免重复
-  const settleProfit = couponProfit - expiredProfit + orderComm + serviceFeeProfit - darenCost - adCost - platCost - invoiceCost - channelFee - opsCost - params.fixed;
+  // 挣钱口径：净利润 = 售券利润 + 过期利润 + 订单佣金 + 服务费 − 各项费用 − 固定
+  const settleProfit = couponProfit + expiredProfit + orderComm + serviceFeeProfit - darenCost - adCost - platCost - invoiceCost - channelFee - opsCost - params.fixed;
   const settleMargin = gmv > 0 ? settleProfit / gmv : 0;
-  const netProfit = settleProfit + expiredProfit;
 
   const cards = [
     { label: 'GMV', value: `¥${fmtMoney(gmv)}`, sub: `¥${P.toFixed(2)} × ${V.toLocaleString()} × ${(NR * 100).toFixed(0)}% = ¥${fmtMoney(gmv)}`, cls: 'highlight' },
@@ -1747,7 +1746,6 @@ function extRenderResult(params) {
     { label: '服务费利润', value: `¥${fmtMoney(serviceFeeProfit)}`, sub: `¥${D} × ${(sfR * 100).toFixed(1)}% × ${redeemed.toFixed(0)} = ¥${fmtMoney(serviceFeeProfit)}`, cls: serviceFeeProfit > 0 ? 'pos' : '' },
     { label: '净利润（挣钱口径）', value: `¥${fmtMoney(settleProfit)}`, sub: `售券利润+过期利润+订单佣金+服务费−达人−投流−平台−发票−通道−运营−固定 = ¥${fmtMoney(settleProfit)}`, cls: settleProfit >= 0 ? 'pos' : 'neg' },
     { label: '净利率', value: `${(settleMargin * 100).toFixed(2)}%`, sub: `净利润¥${fmtMoney(settleProfit)} / GMV¥${fmtMoney(gmv)} = ${(settleMargin * 100).toFixed(2)}%`, cls: settleMargin >= 0 ? 'pos' : 'neg' },
-    { label: '综合净利润', value: `¥${fmtMoney(netProfit)}`, sub: `净利润¥${fmtMoney(settleProfit)} + 过期利润¥${fmtMoney(expiredProfit)} = ¥${fmtMoney(netProfit)}`, cls: netProfit >= 0 ? 'pos' : 'neg' },
     { label: '达人佣金额', value: `¥${fmtMoney(darenCost)}`, sub: `¥${P.toFixed(2)} × ${redeemed.toFixed(0)} × ${(NR*100).toFixed(0)}% × ${params.commission}% = ¥${fmtMoney(darenCost)}`, cls: darenCost > 0 ? 'warn' : '' },
     { label: '投流费用', value: `¥${fmtMoney(adCost)}`, sub: `¥${P.toFixed(2)} × ${V.toLocaleString()} × ${(NR*100).toFixed(0)}% × ${params.ad}% = ¥${fmtMoney(adCost)}`, cls: adCost > 0 ? 'warn' : '' },
     { label: '平台抽佣', value: `¥${fmtMoney(platCost)}`, sub: `¥${P.toFixed(2)} × ${redeemed.toFixed(0)} × ${(NR*100).toFixed(0)}% × ${params.platform}% = ¥${fmtMoney(platCost)}`, cls: platCost > 0 ? 'warn' : '' },
