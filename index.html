@@ -1092,6 +1092,7 @@
     <!-- 模块二：充电 -->
     <div class="panel" style="margin-bottom:16px">
       <h3>🔌 模块二【充电】</h3>
+      <table class="ext-stbl" id="cargo-chg-summary-table"></table>
       <div class="charts" style="grid-template-columns:1fr 1fr">
         <div class="chart-box"><div class="chart-title">充电 · 净利润对比</div><canvas id="cmp-chg-profit"></canvas></div>
         <div class="chart-box"><div class="chart-title">充电 · 净利率对比</div><canvas id="cmp-chg-margin"></canvas></div>
@@ -3005,56 +3006,35 @@ function renderCargo() {
   const extScenarios = scenarios.filter(s => s.type === 'ext' && s.extData);
   const chgScenarios = scenarios.filter(s => s.type === 'charge');
 
-  /* ---- 商品数据汇总版 ---- */
+  /* ---- 商品数据汇总版（仅加油） ---- */
   const sumEl = document.getElementById('cargo-summary-table');
-  if (scenarios.length === 0) {
-    sumEl.innerHTML = emptyMsg;
+  if (extScenarios.length === 0) {
+    sumEl.innerHTML = '<div class="empty" style="padding:24px;text-align:center;color:var(--muted)">暂无加油场景</div>';
   } else {
     let tGasRev = 0, tGasGross = 0, tGasNet = 0, tGasSettle = 0;
-    let tChgRev = 0, tChgGross = 0, tChgNet = 0;
-    let rows = scenarios.map(s => {
-      let gasRev = 0, gasGross = 0, gasNet = 0, gasMargin = 0;
-      let chgRev = 0, chgGross = 0, chgNet = 0, chgMargin = 0;
-      if (s.type === 'ext' && s.extData) {
-        const d = s.extData;
-        gasRev = d.gmv; gasGross = d.couponProfit + d.expiredProfit + d.orderComm + (d.serviceFeeProfit || 0);
-        gasNet = d.netProfit; gasMargin = d.settleMargin;
-        tGasRev += gasRev; tGasGross += gasGross; tGasNet += gasNet; tGasSettle += d.settleProfit;
-      } else if (s.type === 'charge') {
-        const c = s.charge;
-        chgRev = c.revenue; chgGross = c.grossProfit; chgNet = c.netRevenue; chgMargin = c.netMargin;
-        tChgRev += chgRev; tChgGross += chgGross; tChgNet += chgNet;
-      }
+    let rows = extScenarios.map(s => {
+      const d = s.extData;
+      const gasRev = d.gmv, gasGross = d.couponProfit + d.expiredProfit + d.orderComm + (d.serviceFeeProfit || 0);
+      const gasNet = d.netProfit, gasMargin = d.settleMargin;
+      tGasRev += gasRev; tGasGross += gasGross; tGasNet += gasNet; tGasSettle += d.settleProfit;
       return `<tr>
-        <td>${s.name} <span style="font-size:10px;color:var(--muted)">${s.type === 'ext' ? '加油' : '充电'}</span></td>
-        <td style="text-align:right">${gasRev ? fmt(gasRev) : '—'}</td>
-        <td style="text-align:right">${gasGross ? fmt(gasGross) : '—'}</td>
-        <td style="text-align:right;${gasNet ? 'color:' + (gasNet >= 0 ? 'var(--green)' : 'var(--red)') : ''}">${gasNet ? fmt(gasNet) : '—'}</td>
-        <td style="text-align:right">${gasRev ? fmtPct(gasMargin) : '—'}</td>
-        <td style="text-align:right">${chgRev ? fmt(chgRev) : '—'}</td>
-        <td style="text-align:right">${chgGross ? fmt(chgGross) : '—'}</td>
-        <td style="text-align:right;${chgNet ? 'color:' + (chgNet >= 0 ? 'var(--green)' : 'var(--red)') : ''}">${chgNet ? fmt(chgNet) : '—'}</td>
-        <td style="text-align:right">${chgRev ? fmtPct(chgMargin) : '—'}</td>
-        <td style="text-align:right;font-weight:700;color:${(gasNet + chgNet) >= 0 ? 'var(--green)' : 'var(--red)'}">${fmt(gasNet + chgNet)}</td>
+        <td>${s.name}</td>
+        <td style="text-align:right">${fmt(gasRev)}</td>
+        <td style="text-align:right">${fmt(gasGross)}</td>
+        <td style="text-align:right;color:${gasNet >= 0 ? 'var(--green)' : 'var(--red)'}">${fmt(gasNet)}</td>
+        <td style="text-align:right">${fmtPct(gasMargin)}</td>
       </tr>`;
     }).join('');
     sumEl.innerHTML = `<thead><tr>
       <th>场景</th>
       <th style="text-align:right">加油GMV</th><th style="text-align:right">加油综合利润</th><th style="text-align:right">加油净利润</th><th style="text-align:right">加油净利率</th>
-      <th style="text-align:right">充电收入</th><th style="text-align:right">充电毛利</th><th style="text-align:right">充电净利润</th><th style="text-align:right">充电净利率</th>
-      <th style="text-align:right">合计净利润</th>
     </tr></thead><tbody>${rows}
     <tr style="font-weight:700;border-top:2px solid var(--border);background:#f8fafc">
       <td>合计/均值</td>
-      <td style="text-align:right">${tGasRev ? fmt(tGasRev) : '—'}</td>
-      <td style="text-align:right">${tGasGross ? fmt(tGasGross) : '—'}</td>
-      <td style="text-align:right;${tGasNet ? 'color:' + (tGasNet >= 0 ? 'var(--green)' : 'var(--red)') : ''}">${tGasNet ? fmt(tGasNet) : '—'}</td>
+      <td style="text-align:right">${fmt(tGasRev)}</td>
+      <td style="text-align:right">${fmt(tGasGross)}</td>
+      <td style="text-align:right;color:${tGasNet >= 0 ? 'var(--green)' : 'var(--red)'}">${fmt(tGasNet)}</td>
       <td style="text-align:right">${tGasRev > 0 ? fmtPct(tGasSettle / tGasRev) : '—'}</td>
-      <td style="text-align:right">${tChgRev ? fmt(tChgRev) : '—'}</td>
-      <td style="text-align:right">${tChgGross ? fmt(tChgGross) : '—'}</td>
-      <td style="text-align:right;${tChgNet ? 'color:' + (tChgNet >= 0 ? 'var(--green)' : 'var(--red)') : ''}">${tChgNet ? fmt(tChgNet) : '—'}</td>
-      <td style="text-align:right">${tChgRev > 0 ? fmtPct(tChgNet / tChgRev) : '—'}</td>
-      <td style="text-align:right;color:${(tGasNet + tChgNet) >= 0 ? 'var(--green)' : 'var(--red)'}">${fmt(tGasNet + tChgNet)}</td>
     </tr></tbody>`;
   }
 
@@ -3144,6 +3124,34 @@ function renderCargo() {
   }
 
   /* ---- 模块二：充电（仅展示 type=charge 的场景） ---- */
+  const chgSumEl = document.getElementById('cargo-chg-summary-table');
+  if (chgScenarios.length === 0) {
+    chgSumEl.innerHTML = '<div class="empty" style="padding:20px;text-align:center;color:var(--muted)">暂无充电场景</div>';
+  } else {
+    let tChgRev = 0, tChgGross = 0, tChgNet = 0;
+    let rows = chgScenarios.map(s => {
+      const c = s.charge;
+      tChgRev += c.revenue; tChgGross += c.grossProfit; tChgNet += c.netRevenue;
+      return `<tr>
+        <td>${s.name}</td>
+        <td style="text-align:right">${fmt(c.revenue)}</td>
+        <td style="text-align:right">${fmt(c.grossProfit)}</td>
+        <td style="text-align:right;color:${c.netRevenue >= 0 ? 'var(--green)' : 'var(--red)'}">${fmt(c.netRevenue)}</td>
+        <td style="text-align:right">${fmtPct(c.netMargin)}</td>
+      </tr>`;
+    }).join('');
+    chgSumEl.innerHTML = `<thead><tr>
+      <th>场景</th>
+      <th style="text-align:right">充电收入</th><th style="text-align:right">充电毛利</th><th style="text-align:right">充电净利润</th><th style="text-align:right">充电净利率</th>
+    </tr></thead><tbody>${rows}
+    <tr style="font-weight:700;border-top:2px solid var(--border);background:#f8fafc">
+      <td>合计/均值</td>
+      <td style="text-align:right">${fmt(tChgRev)}</td>
+      <td style="text-align:right">${fmt(tChgGross)}</td>
+      <td style="text-align:right;color:${tChgNet >= 0 ? 'var(--green)' : 'var(--red)'}">${fmt(tChgNet)}</td>
+      <td style="text-align:right">${tChgRev > 0 ? fmtPct(tChgNet / tChgRev) : '—'}</td>
+    </tr></tbody>`;
+  }
   const chgCardsEl = document.getElementById('cargo-chg-cards');
   if (chgScenarios.length === 0) {
     chgCardsEl.innerHTML = '<div class="empty" style="padding:20px;text-align:center;color:var(--muted)">暂无充电场景</div>';
