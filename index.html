@@ -874,7 +874,7 @@
             <input type="number" class="num-input pct" id="gas.face" value="20" min="1" autocomplete="off">
             <div class="hint">如200-50券，优惠金额=50</div>
           </div>
-          <div class="field with-suffix" data-suffix="张">
+          <div class="field with-suffix" data-suffix="套">
             <label>月销量</label>
             <input type="number" class="num-input pct" id="gas.volume" value="10000" min="0" step="100" autocomplete="off">
           </div>
@@ -1319,8 +1319,8 @@ function extSetVal(id, v) { const el = document.getElementById(id); if (el) el.v
    运营成本 = sellPrice × opsRate × volume × NR
    挣钱口径净利润 = 售券利润 + 订单利润 + 服务费利润 - 达人 - 平台 - 投流 - 发票 - 通道费 - 运营 - 固定
    反推售价（目标净利率由售卖利润达成，不用过期收入补贴）:
-   售券利润=(P-C)×V×NR, 过期利润=(P-C)×V×(1-R)×NR
-   结算有效售券=售券利润−过期利润=(P-C)×V×R（R起算）
+   售券利润=(P-C)×V×NR, 过期利润=P×V×(1-R)×NR
+   结算有效售券=售券利润−过期利润=V×NR×(P×R−C)（过期为纯收入，扣减避免重复）
    P = (C×R - (T-D)×orderM×R - D×sfR×R + fixed/V) / (R - R×NR×comm - R×NR×plat - NR×ad - NR×inv - NR×chan - NR×ops - M)
 */
 function extCalcDouyin(discount, gaodeCost, params, targetMargin) {
@@ -1369,7 +1369,7 @@ function extCalcDouyinDetail(discount, gaodeCost, params, sellPrice) {
 
   const redeemed = V * R;
   const couponProfit = (sellPrice - gaodeCost) * V * NR;
-  const expiredProfit = (sellPrice - gaodeCost) * V * (1 - R) * NR;
+  const expiredProfit = sellPrice * V * (1 - R) * NR;
   const orderProfit = orderBase * orderM * redeemed;
   const serviceFeeProfit = discount * sfR * redeemed;
   const darenCost = sellPrice * redeemed * NR * commR;
@@ -1502,7 +1502,7 @@ function extRenderModule1(params) {
 
   // 利润展示（售券利润用V×NR全量口径，过期利润为其中未核销部分，结算扣减避免重复）
   const couponProfit = (P - C) * V * NR;
-  const expiredProfit = (P - C) * V * (1 - R) * NR;
+  const expiredProfit = P * V * (1 - R) * NR;
   const orderProfit = (T - D) * (params.orderMargin / 100) * redeemed;
   const sfR = (params.serviceFeeRate || 0) / 100;
   const serviceFeeProfit = D * sfR * redeemed;
@@ -1523,7 +1523,7 @@ function extRenderModule1(params) {
     `<div>− 运营成本 <b style="color:var(--red)">¥${fmtMoney(opsCost)}</b></div>`,
     `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);font-weight:700;font-size:13px">`,
     `挣钱口径净利润 <b style="color:${settleProfit >= 0 ? 'var(--green)' : 'var(--red)'}">¥${fmtMoney(settleProfit)}</b> <span style="color:var(--muted);font-weight:400">净利率 ${(settleMargin * 100).toFixed(2)}%</span></div>`,
-    `<div>＋ 过期利润 = (¥${P.toFixed(2)}−¥${C.toFixed(2)}) × ${V} × ${(NR * 100).toFixed(0)}% × ${((1 - R) * 100).toFixed(0)}% = <b style="color:var(--green)">¥${fmtMoney(expiredProfit)}</b> <span style="color:var(--muted)">（未核销未退款部分）</span></div>`,
+    `<div>＋ 过期利润 = ¥${P.toFixed(2)} × ${V} × ${(NR * 100).toFixed(0)}% × ${((1 - R) * 100).toFixed(0)}% = <b style="color:var(--green)">¥${fmtMoney(expiredProfit)}</b> <span style="color:var(--muted)">（未核销未退款部分，纯收入）</span></div>`,
     `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);font-weight:700;font-size:13px">`,
     `综合利润（含过期收入） <b style="color:${totalProfit >= 0 ? 'var(--green)' : 'var(--red)'}">¥${fmtMoney(totalProfit)}</b></div>`,
   ].join('');
@@ -1722,7 +1722,7 @@ function extRenderResult(params) {
   const expired = V * (1 - R);
   const gmv = P * V * NR;
   const couponProfit = (P - C) * V * NR;
-  const expiredProfit = (P - C) * V * (1 - R) * NR;
+  const expiredProfit = P * V * (1 - R) * NR;
   const orderBase = T - D; // 优惠后金额
   const orderComm = orderBase * (params.orderMargin / 100) * redeemed;
   const sfR = (params.serviceFeeRate || 0) / 100;
@@ -1779,7 +1779,7 @@ function extScenarioRow(discount, gaodeCost, params, commissionOverride, marginO
   const expired = V * (1 - R);
 
   const couponProfit = (P - gaodeCost) * V * NR;
-  const expiredProfit = (P - gaodeCost) * V * (1 - R) * NR;
+  const expiredProfit = P * V * (1 - R) * NR;
   const orderBase = (params.threshold || 0) - discount;
   const orderComm = orderBase * (params.orderMargin / 100) * redeemed;
   const sfR = (params.serviceFeeRate || 0) / 100;
@@ -2967,7 +2967,7 @@ function saveScenario() {
     const expired = V * (1 - R);
     const gmv = P * V * NR;
     const couponProfit = (P - C) * V * NR;
-    const expiredProfit = (P - C) * V * (1 - R) * NR;
+    const expiredProfit = P * V * (1 - R) * NR;
     const orderBase = T - D;
     const orderComm = orderBase * (params.orderMargin / 100) * redeemed;
     const sfR = (params.serviceFeeRate || 0) / 100;
