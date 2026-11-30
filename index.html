@@ -1318,9 +1318,8 @@ function extSetVal(id, v) { const el = document.getElementById(id); if (el) el.v
    通道费   = sellPrice × channelRate‰ × volume × NR
    运营成本 = sellPrice × opsRate × volume × NR
    挣钱口径净利润 = 售券利润 + 订单利润 + 服务费利润 - 达人 - 平台 - 投流 - 发票 - 通道费 - 运营 - 固定
-   反推售价（目标净利率由售卖利润达成，不用过期利润补贴）:
-   售券利润=(P-C)×V×NR, 过期利润=P×V×(1-R)×NR
-   结算有效售券=售券利润−过期利润=V×NR×(P×R−C)（过期为纯收入，扣减避免重复）
+   反推售价（目标净利率由售卖利润达成）:
+   售券利润=(P-C)×V×NR, 过期利润=P×V×(1-R)×NR（不参与净利润计算，仅作参考）
    P = (C×R - (T-D)×orderM×R - D×sfR×R + fixed/V) / (R - R×NR×comm - R×NR×plat - NR×ad - NR×inv - NR×chan - NR×ops - M)
 */
 function extCalcDouyin(discount, gaodeCost, params, targetMargin) {
@@ -1377,7 +1376,7 @@ function extCalcDouyinDetail(discount, gaodeCost, params, sellPrice) {
   const invoiceCost = sellPrice * invR * V * NR;
   const channelFee = sellPrice * chanR * V * NR;
   const opsCost = sellPrice * opsR * V * NR;
-  const totalProfit = couponProfit - expiredProfit + orderProfit + serviceFeeProfit - darenCost - platCost - invoiceCost - channelFee - opsCost - fixed;
+  const totalProfit = couponProfit + orderProfit + serviceFeeProfit - darenCost - platCost - invoiceCost - channelFee - opsCost - fixed;
   const revenue = sellPrice * V;
   const margin = revenue > 0 ? totalProfit / revenue : 0;
 
@@ -1506,10 +1505,9 @@ function extRenderModule1(params) {
   const orderProfit = (T - D) * (params.orderMargin / 100) * redeemed;
   const sfR = (params.serviceFeeRate || 0) / 100;
   const serviceFeeProfit = D * sfR * redeemed;
-  const settleProfit = couponProfit - expiredProfit + orderProfit + serviceFeeProfit - commCost - platCost - adCost - invCost - chanCost - opsCost;
+  const settleProfit = couponProfit + orderProfit + serviceFeeProfit - commCost - platCost - adCost - invCost - chanCost - opsCost - params.fixed;
   const gmv = P * V * NR;
   const settleMargin = gmv > 0 ? settleProfit / gmv : 0;
-  const totalProfit = settleProfit + expiredProfit;
 
   profitEl.innerHTML = [
     `<div>售券利润 = (¥${P.toFixed(2)} − ¥${C.toFixed(2)}) × ${V} × ${(NR * 100).toFixed(0)}% = <b style="color:${couponProfit >= 0 ? 'var(--green)' : 'var(--red)'}">¥${fmtMoney(couponProfit)}</b></div>`,
@@ -1522,10 +1520,8 @@ function extRenderModule1(params) {
     `<div>− 通道费 <b style="color:var(--red)">¥${fmtMoney(chanCost)}</b></div>`,
     `<div>− 运营成本 <b style="color:var(--red)">¥${fmtMoney(opsCost)}</b></div>`,
     `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);font-weight:700;font-size:13px">`,
-    `挣钱口径净利润 <b style="color:${settleProfit >= 0 ? 'var(--green)' : 'var(--red)'}">¥${fmtMoney(settleProfit)}</b> <span style="color:var(--muted);font-weight:400">净利率 ${(settleMargin * 100).toFixed(2)}%</span></div>`,
-    `<div>＋ 过期利润 = ¥${P.toFixed(2)} × ${V} × ${(NR * 100).toFixed(0)}% × ${((1 - R) * 100).toFixed(0)}% = <b style="color:var(--green)">¥${fmtMoney(expiredProfit)}</b> <span style="color:var(--muted)">（未核销未退款部分，纯收入）</span></div>`,
-    `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);font-weight:700;font-size:13px">`,
-    `综合利润（含过期利润） <b style="color:${totalProfit >= 0 ? 'var(--green)' : 'var(--red)'}">¥${fmtMoney(totalProfit)}</b></div>`,
+    `净利润 <b style="color:${settleProfit >= 0 ? 'var(--green)' : 'var(--red)'}">¥${fmtMoney(settleProfit)}</b> <span style="color:var(--muted);font-weight:400">净利率 ${(settleMargin * 100).toFixed(2)}%</span></div>`,
+    `<div style="color:var(--muted);font-size:12px">过期利润（参考）= ¥${P.toFixed(2)} × ${V} × ${(NR * 100).toFixed(0)}% × ${((1 - R) * 100).toFixed(0)}% = ¥${fmtMoney(expiredProfit)}</div>`,
   ].join('');
 }
 
@@ -1734,8 +1730,8 @@ function extRenderResult(params) {
   const invoiceCost = P * (params.invoice / 100) * V * NR;
   const channelFee = P * (params.channelRate / 1000) * V * NR;
   const opsCost = P * ((params.opsRate || 0) / 100) * V * NR;
-  // 挣钱口径：净利润 = 售券利润 − 过期利润 + 订单佣金 + 服务费 − 各项费用 − 固定
-  const settleProfit = couponProfit - expiredProfit + orderComm + serviceFeeProfit - darenCost - adCost - platCost - invoiceCost - channelFee - opsCost - params.fixed;
+  // 挣钱口径：净利润 = 售券利润 + 订单佣金 + 服务费 − 各项费用 − 固定
+  const settleProfit = couponProfit + orderComm + serviceFeeProfit - darenCost - adCost - platCost - invoiceCost - channelFee - opsCost - params.fixed;
   const settleMargin = gmv > 0 ? settleProfit / gmv : 0;
 
   const cards = [
@@ -1745,10 +1741,8 @@ function extRenderResult(params) {
     { label: '过期利润', value: `¥${fmtMoney(expiredProfit)}`, sub: `¥${P.toFixed(2)} × ${V.toLocaleString()} × ${((1-R)*100).toFixed(0)}% × ${(NR*100).toFixed(0)}% = ¥${fmtMoney(expiredProfit)}`, cls: expiredProfit > 0 ? 'pos' : '' },
     { label: '核销订单佣金额', value: `¥${fmtMoney(orderComm)}`, sub: `(¥${T}−¥${D}) × ${params.orderMargin}% × ${redeemed.toFixed(0)} = ¥${fmtMoney(orderComm)}`, cls: 'pos' },
     { label: '服务费利润', value: `¥${fmtMoney(serviceFeeProfit)}`, sub: `¥${D} × ${(sfR * 100).toFixed(1)}% × ${redeemed.toFixed(0)} = ¥${fmtMoney(serviceFeeProfit)}`, cls: serviceFeeProfit > 0 ? 'pos' : '' },
-    { label: '净利润（挣钱口径）', value: `¥${fmtMoney(settleProfit)}`, sub: `售券利润−过期利润+订单佣金+服务费−达人−投流−平台−发票−通道−运营−固定 = ¥${fmtMoney(settleProfit)}`, cls: settleProfit >= 0 ? 'pos' : 'neg' },
+    { label: '净利润（挣钱口径）', value: `¥${fmtMoney(settleProfit)}`, sub: `售券利润+订单佣金+服务费−达人−投流−平台−发票−通道−运营−固定 = ¥${fmtMoney(settleProfit)}`, cls: settleProfit >= 0 ? 'pos' : 'neg' },
     { label: '净利率', value: `${(settleMargin * 100).toFixed(2)}%`, sub: `净利润¥${fmtMoney(settleProfit)} / GMV¥${fmtMoney(gmv)} = ${(settleMargin * 100).toFixed(2)}%`, cls: settleMargin >= 0 ? 'pos' : 'neg' },
-    { label: '综合净利润', value: `¥${fmtMoney(settleProfit + expiredProfit)}`, sub: `净利润¥${fmtMoney(settleProfit)} + 过期利润¥${fmtMoney(expiredProfit)} = ¥${fmtMoney(settleProfit + expiredProfit)}`, cls: (settleProfit + expiredProfit) >= 0 ? 'pos' : 'neg' },
-    { label: '综合净利率', value: `${((settleProfit + expiredProfit) / gmv * 100).toFixed(2)}%`, sub: `综合净利润¥${fmtMoney(settleProfit + expiredProfit)} / GMV¥${fmtMoney(gmv)} = ${((settleProfit + expiredProfit) / gmv * 100).toFixed(2)}%`, cls: (settleProfit + expiredProfit) >= 0 ? 'pos' : 'neg' },
     { label: '达人佣金额', value: `¥${fmtMoney(darenCost)}`, sub: `¥${P.toFixed(2)} × ${redeemed.toFixed(0)} × ${(NR*100).toFixed(0)}% × ${params.commission}% = ¥${fmtMoney(darenCost)}`, cls: darenCost > 0 ? 'warn' : '' },
     { label: '投流费用', value: `¥${fmtMoney(adCost)}`, sub: `¥${P.toFixed(2)} × ${V.toLocaleString()} × ${(NR*100).toFixed(0)}% × ${params.ad}% = ¥${fmtMoney(adCost)}`, cls: adCost > 0 ? 'warn' : '' },
     { label: '平台抽佣', value: `¥${fmtMoney(platCost)}`, sub: `¥${P.toFixed(2)} × ${redeemed.toFixed(0)} × ${(NR*100).toFixed(0)}% × ${params.platform}% = ¥${fmtMoney(platCost)}`, cls: platCost > 0 ? 'warn' : '' },
@@ -1792,8 +1786,8 @@ function extScenarioRow(discount, gaodeCost, params, commissionOverride, marginO
   const channelFee = P * (params.channelRate / 1000) * V * NR;
   const opsCost = P * ((params.opsRate || 0) / 100) * V * NR;
   const totalCosts = darenCost + adCost + platCost + invoiceCost + channelFee + opsCost + params.fixed;
-  // 挣钱口径：净利润扣减过期利润避免重复
-  const netProfit = couponProfit - expiredProfit + orderComm + serviceFeeProfit - totalCosts;
+  // 挣钱口径：净利润 = 售券利润 + 订单佣金 + 服务费 − 各项费用
+  const netProfit = couponProfit + orderComm + serviceFeeProfit - totalCosts;
   const gmv = P * V * NR;
   const netMargin = gmv > 0 ? netProfit / gmv : 0;
   const totalRevenue = couponProfit + expiredProfit + orderComm;
@@ -2979,13 +2973,13 @@ function saveScenario() {
     const invoiceCost = P * (params.invoice / 100) * V * NR;
     const channelFee = P * (params.channelRate / 1000) * V * NR;
     const opsCost = P * ((params.opsRate || 0) / 100) * V * NR;
-    const settleProfit = couponProfit - expiredProfit + orderComm + serviceFeeProfit - darenCost - adCost - platCost - invoiceCost - channelFee - opsCost - params.fixed;
+    const settleProfit = couponProfit + orderComm + serviceFeeProfit - darenCost - adCost - platCost - invoiceCost - channelFee - opsCost - params.fixed;
     const totalRevenue = gmv + orderComm;
     scenarios.push({
       name, time, type: 'ext',
       extData: { gmv, totalRevenue, couponProfit, expiredProfit, orderComm, serviceFeeProfit,
         darenCost, adCost, platCost, invoiceCost, channelFee, opsCost, fixed: params.fixed,
-        settleProfit, netProfit: settleProfit + expiredProfit,
+        settleProfit, netProfit: settleProfit,
         settleMargin: gmv > 0 ? settleProfit / gmv : 0 }
     });
   } else if (activeTab === 'charge') {
@@ -3067,10 +3061,8 @@ function renderCargo() {
       { label: '过期利润', value: `¥${fmtMoney(tExpiredProfit)}`, sub: `P×V×(1-R)×NR = ¥${fmtMoney(tExpiredProfit)}`, cls: tExpiredProfit > 0 ? 'pos' : '' },
       { label: '核销订单佣金额', value: `¥${fmtMoney(tOrderComm)}`, sub: '优惠后金额×佣金率×核销量', cls: 'pos' },
       { label: '服务费利润', value: `¥${fmtMoney(tServiceFeeProfit)}`, sub: '优惠金额×16%×核销量', cls: tServiceFeeProfit > 0 ? 'pos' : '' },
-      { label: '净利润（挣钱口径）', value: `¥${fmtMoney(tSettleProfit)}`, sub: '售券利润−过期利润+订单佣金+服务费−达人−投流−平台−发票−通道−运营−固定', cls: tSettleProfit >= 0 ? 'pos' : 'neg' },
+      { label: '净利润（挣钱口径）', value: `¥${fmtMoney(tSettleProfit)}`, sub: '售券利润+订单佣金+服务费−达人−投流−平台−发票−通道−运营−固定', cls: tSettleProfit >= 0 ? 'pos' : 'neg' },
       { label: '净利率', value: `${(settleMargin * 100).toFixed(2)}%`, sub: '净利润/GMV · 挣钱口径', cls: settleMargin >= 0 ? 'pos' : 'neg' },
-      { label: '综合净利润', value: `¥${fmtMoney(tNetProfit)}`, sub: `净利润¥${fmtMoney(tSettleProfit)} + 过期利润¥${fmtMoney(tExpiredProfit)} = ¥${fmtMoney(tNetProfit)}`, cls: tNetProfit >= 0 ? 'pos' : 'neg' },
-      { label: '综合净利率', value: `${(tGmv > 0 ? (tNetProfit / tGmv * 100).toFixed(2) : '0.00')}%`, sub: `综合净利润¥${fmtMoney(tNetProfit)} / GMV¥${fmtMoney(tGmv)}`, cls: tNetProfit >= 0 ? 'pos' : 'neg' },
       { label: '达人佣金额', value: `¥${fmtMoney(tDarenCost)}`, sub: '剔除退款后的售券GMV', cls: tDarenCost > 0 ? 'warn' : '' },
       { label: '投流费用', value: `¥${fmtMoney(tAdCost)}`, sub: 'GMV×投流率', cls: tAdCost > 0 ? 'warn' : '' },
       { label: '平台抽佣', value: `¥${fmtMoney(tPlatCost)}`, sub: '剔除退款后的售券GMV', cls: tPlatCost > 0 ? 'warn' : '' },
@@ -3114,17 +3106,11 @@ function renderCargo() {
           <span class="v ${cls(d.settleProfit)}" style="font-size:15px">${fmt(d.settleProfit)}</span>
         </div>
         <div class="sc-row"><span class="k">净利率</span><span class="v ${cls(d.settleMargin)}">${fmtPct(d.settleMargin)}</span></div>
-        <div class="sc-row" style="border-top:1px dashed var(--border);padding-top:6px">
-          <span class="k"><b>综合净利润</b></span>
-          <span class="v ${cls(d.netProfit)}" style="font-size:14px">${fmt(d.netProfit)}</span>
-        </div>
-        <div class="sc-row"><span class="k">综合净利率</span><span class="v ${cls(d.netProfit)}">${d.gmv > 0 ? fmtPct(d.netProfit / d.gmv) : '—'}</span></div>
       </div>`;
     }).join('');
     const labels = extScenarios.map(s => s.name);
     makeBar('cmp-gas-profit', labels, [
       { label: '挣钱口径净利润', data: extScenarios.map(s => s.extData.settleProfit), backgroundColor: CHART_COLORS.orange + 'cc', borderRadius: 6 },
-      { label: '综合净利润', data: extScenarios.map(s => s.extData.netProfit), backgroundColor: CHART_COLORS.blue + '88', borderRadius: 6 },
     ], '净利润(元)');
     makeBar('cmp-gas-margin', labels, [
       { label: '净利率(挣钱口径)', data: extScenarios.map(s => s.extData.settleMargin * 100), backgroundColor: CHART_COLORS.orange + 'cc', borderRadius: 6 },
