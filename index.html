@@ -805,158 +805,95 @@
 
   <!-- ============ 加油券包 ============ -->
   <div class="section" id="sec-gas">
-    <div class="grid">
-      <div class="kpis" id="gas-kpis"></div>
-
-      <div class="panel">
-        <h3>参数设置</h3>
-
-        <div class="formula-box">
-          <div class="f-title">定价公式（实时联动）</div>
-          <div class="formula-expr" id="gas.formula">
-            <span class="op">P = (</span>
-            <span class="v" id="gas.f.numer">—</span>
-            <span class="op">) ÷ (</span>
-            <span class="v" id="gas.f.denom">—</span>
-            <span class="op">) =</span>
-            <span class="result" id="gas.f.result">— 元</span>
-          </div>
-          <div class="formula-sub" id="gas.f.sub">
-            收入 = 售卖利润 + 过期利润 + 核销订单佣金
-          </div>
-        </div>
-
-        <div class="price-mode">
-          <span class="mode-label">定价模式：</span>
-          <label><input type="radio" name="gas.mode" value="formula" checked> 公式联动（自动算售价）</label>
-          <label><input type="radio" name="gas.mode" value="manual"> 手动售价（反推利润率）</label>
-        </div>
-
-        <div class="section-divider">价格档位（点击快速填入）</div>
-        <div class="tier-grid" id="gas-tiers">
-          <!-- 由 JS 渲染 -->
-        </div>
-
-        <div class="section-divider">成本参数（代入公式）</div>
-        <div class="field-group-3">
-          <div class="field with-suffix" data-suffix="元">
-            <label>成本价</label>
-            <input type="number" class="num-input pct" id="gas.cost" value="9.2" min="0" step="0.1" autocomplete="off">
-            <div class="hint">高德成本(底价)</div>
-          </div>
-          <div class="field with-suffix" data-suffix="%">
-            <label>平台费率</label>
-            <input type="number" class="num-input pct" id="gas.platform" value="1" min="0" max="100" step="0.1" autocomplete="off">
-          </div>
-          <div class="field with-suffix" data-suffix="%">
-            <label>千川投流占比</label>
-            <input type="number" class="num-input pct" id="gas.ad" value="5" min="0" max="100" step="0.5" autocomplete="off">
-            <div class="hint">自找主播，投流5%</div>
+    <!-- 模块一：加油券包参数 -->
+    <div class="panel" id="cpk-module1-panel" style="margin-bottom:16px">
+      <h3>⛽ 加油券包参数</h3>
+      <div style="display:grid;grid-template-columns:1fr 1.5fr 1.5fr;gap:20px;align-items:start">
+        <div>
+          <div class="section-divider">优惠券调控</div>
+          <div class="field-group">
+            <div class="field with-suffix" data-suffix="%">
+              <label>优惠券核销率</label>
+              <input type="number" class="num-input pct" id="cpk.redeem" value="70" min="0" max="100" step="0.5" autocomplete="off">
+            </div>
+            <div class="field with-suffix" data-suffix="%">
+              <label>未退款率</label>
+              <input type="number" class="num-input pct" id="cpk.nonRefundRate" value="90" min="0" max="100" step="0.5" autocomplete="off">
+            </div>
+            <div class="field with-suffix" data-suffix="%">
+              <label>核销订单佣金率</label>
+              <input type="number" class="num-input pct" id="cpk.orderMargin" value="0.5" min="0" max="100" step="0.05" autocomplete="off">
+            </div>
+            <div class="field with-suffix" data-suffix="套">
+              <label>月销量</label>
+              <input type="number" class="num-input pct" id="cpk.volume" value="5400" min="0" step="100" autocomplete="off">
+            </div>
+            <div class="field with-suffix" data-suffix="%">
+              <label>运营成本率</label>
+              <input type="number" class="num-input pct" id="cpk.opsRate" value="0" min="0" max="100" step="0.1" autocomplete="off">
+            </div>
+            <div class="field with-suffix" data-suffix="%">
+              <label>高德抽成率</label>
+              <input type="number" class="num-input pct" id="cpk.gaodeServiceRate" value="8" min="0" max="100" step="0.5" autocomplete="off">
+            </div>
+            <div class="field with-suffix" data-suffix="%">
+              <label>服务商抽成率</label>
+              <input type="number" class="num-input pct" id="cpk.providerServiceRate" value="8" min="0" max="100" step="0.5" autocomplete="off">
+            </div>
           </div>
         </div>
-        <div class="field-group">
-          <div class="field with-suffix" data-suffix="%">
-            <label>目标净利润率</label>
-            <input type="number" class="num-input pct" id="gas.margin" value="8" min="0" max="100" step="0.5" autocomplete="off">
-            <div class="hint accent" id="gas.margin.hint">公式驱动售价</div>
-          </div>
-          <div class="field with-suffix" data-suffix="元">
-            <label>售价 / 实际定价</label>
-            <input type="number" class="num-input pct" id="gas.price" value="13.23" min="0" step="0.1" autocomplete="off">
-            <div class="hint" id="gas.price.hint">公式自动填入</div>
-          </div>
+        <div>
+          <div class="section-divider">成本</div>
+          <div id="cpk-cost-display" style="font-size:12px;line-height:2;color:var(--text)"></div>
         </div>
-
-        <div class="section-divider">运营参数</div>
-        <div class="field-group">
-          <div class="field with-suffix" data-suffix="元">
-            <label>优惠金额</label>
-            <input type="number" class="num-input pct" id="gas.face" value="20" min="1" autocomplete="off">
-            <div class="hint">如200-50券，优惠金额=50</div>
-          </div>
-          <div class="field with-suffix" data-suffix="套">
-            <label>月销量</label>
-            <input type="number" class="num-input pct" id="gas.volume" value="10000" min="0" step="100" autocomplete="off">
-          </div>
+        <div>
+          <div class="section-divider">利润</div>
+          <div id="cpk-profit-display" style="font-size:12px;line-height:2;color:var(--text)"></div>
         </div>
-        <div class="field-group-3">
-          <div class="field with-suffix" data-suffix="%">
-            <label>核销率</label>
-            <input type="number" class="num-input pct" id="gas.redeem" value="70" min="0" max="100" step="0.5" autocomplete="off">
-          </div>
-          <div class="field with-suffix" data-suffix="%">
-            <label>核销订单利润率</label>
-            <input type="number" class="num-input pct" id="gas.orderRate" value="0.5" min="0" max="100" step="0.1" autocomplete="off">
-            <div class="hint">核销后订单抽佣</div>
-          </div>
-          <div class="field with-suffix" data-suffix="万">
-            <label>月固定成本</label>
-            <input type="number" class="num-input pct" id="gas.fixed" value="5" min="0" step="0.1" autocomplete="off">
-          </div>
-        </div>
-      </div>
-
-      <div class="charts">
-        <div class="chart-box"><div class="chart-title">成本结构占比</div><canvas id="gas-cost-pie"></canvas></div>
-        <div class="chart-box"><div class="chart-title">销量 vs 利润敏感性</div><canvas id="gas-sens"></canvas></div>
-        <div class="chart-box"><div class="chart-title">利润率 vs 售价曲线</div><canvas id="gas-price-margin"></canvas></div>
-        <div class="chart-box"><div class="chart-title">盈亏平衡分析</div><canvas id="gas-be"></canvas></div>
       </div>
     </div>
 
-    <!-- 方案测算面板 -->
-    <div class="biz-scenario" id="gas-scenario">
-      <h3>
-        📐 方案测算与可调控区间
-        <span class="sub">基于当前参数反推多档利润率方案</span>
-        <span class="tier-indicator" id="gas-current-tier">
-          <span class="ti-dot"></span>
-          <span class="ti-text">未选择档位</span>
-        </span>
-      </h3>
-      <div class="range-bar" id="gas-range"></div>
-      <div class="speed-cards" id="gas-speed"></div>
-      <div class="scenario-table-wrap" id="gas-matrix"></div>
-      <div class="range-legend">
-        <div class="lg-item"><span class="lg-dot loss"></span> 亏损区 (&lt;0%)</div>
-        <div class="lg-item"><span class="lg-dot even"></span> 保本边缘 (0~3%)</div>
-        <div class="lg-item"><span class="lg-dot healthy"></span> 健康区 (3~8%)</div>
-        <div class="lg-item"><span class="lg-dot excess"></span> 超额利润 (&gt;8%)</div>
-      </div>
+    <!-- 模块二：优惠券售卖结果呈现 -->
+    <div class="panel" id="cpk-result-panel" style="margin-top:16px">
+      <h3>📊 优惠券售卖结果呈现</h3>
+      <div class="ext-result-grid" id="cpk-result-grid"></div>
+    </div>
 
-      <!-- 组合券售卖成本计算 -->
-      <div class="combo-module">
+    <!-- 模块三：优惠券售卖方案 -->
+    <div class="panel" id="cpk-scenario-panel" style="margin-top:16px">
+      <h3>📋 优惠券售卖方案</h3>
+      <div class="combo-module" style="margin-top:0;background:transparent;border:none;padding:0">
         <div class="cm-header">
-          <div class="cm-title">
-            组合券售卖成本计算
-            <span class="cm-sub">多张优惠券打包售卖，汇总成本与建议定价</span>
-          </div>
+          <div class="cm-title">组合券选择 <span class="cm-sub">添加优惠券组合，测算售卖方案</span></div>
           <div class="combo-toolbar">
-            <select id="combo-add-select">
-              <!-- JS 填入档位选项 -->
-            </select>
-            <button class="primary" id="combo-add-btn">+ 添加</button>
+            <select id="cpk-combo-select"></select>
+            <button class="primary" id="cpk-combo-add">+ 添加</button>
             <span class="preset-label">预设：</span>
-            <button class="preset" data-preset="30x2">200-30A × 2</button>
-            <button class="preset" data-preset="30+50">200-30A + 200-50A</button>
-            <button class="preset" data-preset="20x3">200-20A × 3</button>
-            <button class="preset" data-preset="22x5">200-22A × 5</button>
-            <button id="combo-clear">清空</button>
+            <button class="preset" data-cpk-preset="30x2">30A × 2</button>
+            <button class="preset" data-cpk-preset="30+50">30A + 50A</button>
+            <button class="preset" data-cpk-preset="20x3">20A × 3</button>
+            <button class="preset" data-cpk-preset="22x5">22A × 5</button>
+            <button id="cpk-combo-clear">清空</button>
           </div>
         </div>
-
-        <div class="combo-items" id="combo-items"></div>
-        <div class="combo-summary" id="combo-summary"></div>
-
-        <div class="combo-mode">
-          <span style="color:var(--text);font-weight:600">定价模式：</span>
-          <label><input type="radio" name="combo.mode" value="formula" checked> 公式联动（按组合总成本算售价）</label>
-          <label><input type="radio" name="combo.mode" value="manual"> 手动组合售价</label>
-          <input type="number" id="combo-manual-price" placeholder="组合售价 元" step="0.1" disabled>
-        </div>
-
-        <div class="scenario-table-wrap" id="combo-matrix"></div>
+        <div class="combo-items" id="cpk-combo-items"></div>
+        <div class="combo-summary" id="cpk-combo-summary"></div>
       </div>
+      <div style="display:flex;gap:16px;align-items:center;margin:12px 0 8px;flex-wrap:wrap">
+        <div class="field with-suffix" data-suffix="%" style="min-width:160px">
+          <label>达人分佣率（方案一固定值）</label>
+          <input type="number" class="num-input pct" id="cpk.sc.fixedComm" value="5" min="0" max="100" step="0.5" autocomplete="off">
+        </div>
+        <div class="field with-suffix" data-suffix="%" style="min-width:160px">
+          <label>目标净利率（方案二固定值）</label>
+          <input type="number" class="num-input pct" id="cpk.sc.fixedMargin" value="3" min="-100" max="100" step="0.5" autocomplete="off">
+        </div>
+        <div class="field with-suffix" data-suffix="元" style="min-width:160px">
+          <label>售卖售价（作用于方案一/二）</label>
+          <input type="number" class="num-input" id="cpk.sc.fixedPrice" value="" min="0" step="0.01" placeholder="留空=公式联动" autocomplete="off">
+        </div>
+      </div>
+      <div id="cpk-scenario-tables"></div>
     </div>
   </div>
 
@@ -1293,6 +1230,7 @@ document.querySelectorAll('.tab').forEach(t => {
     if (t.dataset.tab === 'cargo') renderCargo();
     if (t.dataset.tab === 'history') renderHistory();
     if (t.dataset.tab === 'external') initExternal();
+    if (t.dataset.tab === 'gas') initCpk();
   });
 });
 
@@ -1992,6 +1930,380 @@ function initExternal() {
   extToggleChannel();
 }
 
+/* ============ 加油券包 (cpk) ============ */
+let cpkInited = false;
+let cpkComboItems = [];
+let cpkComboNextId = 1;
+
+function cpkComboTotals() {
+  let totalDiscount = 0, totalCost = 0, totalQty = 0, totalThreshold = 0;
+  cpkComboItems.forEach(it => {
+    const t = EXT_FUEL_TIERS_13[it.tierIdx];
+    if (!t) return;
+    totalDiscount += t.discount * it.qty;
+    totalCost += t.gaodeCost * it.qty;
+    totalThreshold += t.threshold * it.qty;
+    totalQty += it.qty;
+  });
+  return { totalDiscount, totalCost, totalQty, totalThreshold };
+}
+
+function cpkAddComboItem(tierIdx, qty) {
+  cpkComboItems.push({ id: cpkComboNextId++, tierIdx, qty: qty || 1 });
+  cpkRenderCombo();
+  cpkRender();
+}
+
+function cpkRemoveComboItem(id) {
+  cpkComboItems = cpkComboItems.filter(it => it.id !== id);
+  cpkRenderCombo();
+  cpkRender();
+}
+
+function cpkSetComboQty(id, qty) {
+  const it = cpkComboItems.find(x => x.id === id);
+  if (it) { it.qty = Math.max(1, qty); cpkRenderCombo(); cpkRender(); }
+}
+
+function cpkClearCombo() {
+  cpkComboItems = [];
+  cpkRenderCombo();
+  cpkRender();
+}
+
+function cpkApplyComboPreset(key) {
+  const preset = EXT_COMBO_PRESETS[key];
+  if (!preset) return;
+  cpkComboItems = preset.map(p => ({ id: cpkComboNextId++, tierIdx: p.tierIdx, qty: p.qty }));
+  cpkRenderCombo();
+  cpkRender();
+}
+
+function cpkRenderCombo() {
+  const sel = document.getElementById('cpk-combo-select');
+  if (sel) {
+    sel.innerHTML = EXT_FUEL_TIERS_13.map((t, i) =>
+      `<option value="${i}">${t.name}（优惠 ${t.discount} 成本 ${t.gaodeCost}）</option>`
+    ).join('');
+  }
+  const wrap = document.getElementById('cpk-combo-items');
+  if (!wrap) return;
+  if (cpkComboItems.length === 0) {
+    wrap.innerHTML = '<div class="combo-empty">请添加优惠券或选择预设方案</div>';
+  } else {
+    wrap.innerHTML = cpkComboItems.map(it => {
+      const t = EXT_FUEL_TIERS_13[it.tierIdx];
+      if (!t) return '';
+      return `<div class="combo-item">
+        <div class="ci-head">
+          <span class="ci-name">${t.name}</span>
+          <button class="ci-remove" data-remove="${it.id}">×</button>
+        </div>
+        <div class="ci-meta">优惠 ${t.discount} · 高德成本 ${t.gaodeCost}</div>
+        <div class="ci-qty">
+          <button data-dec="${it.id}">−</button>
+          <input type="number" value="${it.qty}" min="1" data-qty="${it.id}">
+          <button data-inc="${it.id}">+</button>
+          <span>张 / 套</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  const { totalDiscount, totalCost, totalQty } = cpkComboTotals();
+  const sumEl = document.getElementById('cpk-combo-summary');
+  if (sumEl) {
+    sumEl.innerHTML = `
+      <div class="cs-item"><div class="cs-label">组合张数</div><div class="cs-value">${totalQty}<span class="cs-unit"> 张</span></div></div>
+      <div class="cs-item"><div class="cs-label">总优惠金额</div><div class="cs-value">${totalDiscount.toFixed(1)}<span class="cs-unit"> 元</span></div></div>
+      <div class="cs-item purple"><div class="cs-label">总高德成本</div><div class="cs-value">${totalCost.toFixed(2)}<span class="cs-unit"> 元</span></div></div>
+      <div class="cs-item accent"><div class="cs-label">平均单张成本</div><div class="cs-value">${totalQty > 0 ? (totalCost / totalQty).toFixed(2) : '0.00'}<span class="cs-unit"> 元</span></div></div>
+    `;
+  }
+  wrap.querySelectorAll('[data-remove]').forEach(b => b.addEventListener('click', () => cpkRemoveComboItem(+b.dataset.remove)));
+  wrap.querySelectorAll('[data-inc]').forEach(b => b.addEventListener('click', () => {
+    const it = cpkComboItems.find(x => x.id === +b.dataset.inc);
+    if (it) cpkSetComboQty(it.id, it.qty + 1);
+  }));
+  wrap.querySelectorAll('[data-dec]').forEach(b => b.addEventListener('click', () => {
+    const it = cpkComboItems.find(x => x.id === +b.dataset.dec);
+    if (it) cpkSetComboQty(it.id, it.qty - 1);
+  }));
+  wrap.querySelectorAll('[data-qty]').forEach(inp => inp.addEventListener('change', () => {
+    const v = parseInt(inp.value) || 1;
+    cpkSetComboQty(+inp.dataset.qty, v);
+  }));
+}
+
+function cpkBuildParams() {
+  const combo = cpkComboTotals();
+  return {
+    discount: combo.totalDiscount,
+    threshold: combo.totalThreshold,
+    cpCost: combo.totalCost,
+    redeem: extGetVal('cpk.redeem'),
+    nonRefundRate: extGetVal('cpk.nonRefundRate'),
+    orderMargin: extGetVal('cpk.orderMargin'),
+    volume: extGetVal('cpk.volume'),
+    fixed: 0,
+    commission: extGetVal('cpk.sc.fixedComm'),
+    ad: 1,
+    platform: 1,
+    invoice: 6,
+    channelRate: 3,
+    opsRate: extGetVal('cpk.opsRate'),
+    serviceFeeRate: extGetVal('cpk.gaodeServiceRate') + extGetVal('cpk.providerServiceRate'),
+    gaodeServiceRate: extGetVal('cpk.gaodeServiceRate'),
+    providerServiceRate: extGetVal('cpk.providerServiceRate'),
+    sellPrice: 0,
+  };
+}
+
+function cpkRenderModule1(params) {
+  const costEl = document.getElementById('cpk-cost-display');
+  const profitEl = document.getElementById('cpk-profit-display');
+  if (!costEl || !profitEl) return;
+
+  const combo = cpkComboTotals();
+  const D = combo.totalDiscount, C = combo.totalCost, qty = combo.totalQty, T = combo.totalThreshold;
+  if (qty === 0) {
+    costEl.innerHTML = '<span style="color:var(--muted)">请先选择组合</span>';
+    profitEl.innerHTML = '';
+    return;
+  }
+
+  const R = params.redeem / 100;
+  const NR = (params.nonRefundRate || 100) / 100;
+  const V = params.volume;
+  const redeemed = V * R;
+  const P = params.sellPrice;
+
+  const adCost = P * V * NR * (params.ad / 100);
+  const commCost = P * redeemed * NR * (params.commission / 100);
+  const platCost = P * redeemed * NR * (params.platform / 100);
+  const invCost = P * (params.invoice / 100) * V * NR;
+  const chanCost = P * (params.channelRate / 1000) * V * NR;
+  const opsCost = P * ((params.opsRate || 0) / 100) * V * NR;
+
+  costEl.innerHTML = [
+    `<div>高德成本 <b>¥${C.toFixed(2)}</b></div>`,
+    `<div>投流率 <b>${params.ad}%</b> → ¥${adCost.toFixed(2)}</div>`,
+    `<div>达人佣金率 <b>${params.commission}%</b> → ¥${commCost.toFixed(2)}</div>`,
+    `<div>平台佣金率 <b>${params.platform}%</b> → ¥${platCost.toFixed(2)}</div>`,
+    `<div>用户发票 <b>${params.invoice}%</b> → ¥${invCost.toFixed(2)}</div>`,
+    `<div>订单通道费 <b>${params.channelRate}‰</b> → ¥${chanCost.toFixed(2)}</div>`,
+    `<div>运营成本率 <b>${params.opsRate || 0}%</b> → ¥${opsCost.toFixed(2)}</div>`,
+  ].join('');
+
+  const couponProfit = (P - C) * V * NR;
+  const expiredProfit = P * V * (1 - R) * NR;
+  const orderProfit = (T - D) * (params.orderMargin / 100) * redeemed;
+  const gaodeSfR = (params.gaodeServiceRate || 0) / 100;
+  const providerSfR = (params.providerServiceRate || 0) / 100;
+  const gaodeServiceProfit = D * gaodeSfR * redeemed;
+  const providerServiceProfit = D * providerSfR * redeemed;
+  const serviceFeeProfit = gaodeServiceProfit + providerServiceProfit;
+  const settleProfit = couponProfit + expiredProfit + orderProfit + serviceFeeProfit - commCost - platCost - adCost - invCost - chanCost - opsCost - params.fixed;
+  const gmv = P * V * NR;
+  const settleMargin = gmv > 0 ? settleProfit / gmv : 0;
+  const mergedProfit = couponProfit + expiredProfit;
+
+  profitEl.innerHTML = [
+    `<div>售券利润（含过期）= 售券利润¥${fmtMoney(couponProfit)} + 过期利润¥${fmtMoney(expiredProfit)} = <b style="color:${mergedProfit >= 0 ? 'var(--green)' : 'var(--red)'}">¥${fmtMoney(mergedProfit)}</b></div>`,
+    `<div>订单利润 = (¥${T} − ¥${D}) × ${params.orderMargin}% × ${redeemed.toFixed(0)} = <b style="color:var(--green)">¥${fmtMoney(orderProfit)}</b></div>`,
+    `<div>高德抽成 = ¥${D} × ${(gaodeSfR * 100).toFixed(1)}% × ${redeemed.toFixed(0)} = <b style="color:var(--green)">¥${fmtMoney(gaodeServiceProfit)}</b></div>`,
+    `<div>服务商抽成 = ¥${D} × ${(providerSfR * 100).toFixed(1)}% × ${redeemed.toFixed(0)} = <b style="color:var(--green)">¥${fmtMoney(providerServiceProfit)}</b></div>`,
+    `<div>− 达人成本 <b style="color:var(--red)">¥${fmtMoney(commCost)}</b></div>`,
+    `<div>− 平台成本 <b style="color:var(--red)">¥${fmtMoney(platCost)}</b></div>`,
+    `<div>− 投流费用 <b style="color:var(--red)">¥${fmtMoney(adCost)}</b></div>`,
+    `<div>− 用户发票 <b style="color:var(--red)">¥${fmtMoney(invCost)}</b></div>`,
+    `<div>− 通道费 <b style="color:var(--red)">¥${fmtMoney(chanCost)}</b></div>`,
+    `<div>− 运营成本 <b style="color:var(--red)">¥${fmtMoney(opsCost)}</b></div>`,
+    `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);font-weight:700;font-size:13px">`,
+    `综合净利润 <b style="color:${settleProfit >= 0 ? 'var(--green)' : 'var(--red)'}">¥${fmtMoney(settleProfit)}</b> <span style="color:var(--muted);font-weight:400">综合净利率 ${(settleMargin * 100).toFixed(2)}%</span></div>`,
+  ].join('');
+}
+
+function cpkRenderResult(params) {
+  const grid = document.getElementById('cpk-result-grid');
+  if (!grid) return;
+  const combo = cpkComboTotals();
+  const D = combo.totalDiscount, C = combo.totalCost, qty = combo.totalQty, T = combo.totalThreshold;
+  if (qty === 0) {
+    grid.innerHTML = '<div style="color:var(--muted);font-size:12px;padding:16px;text-align:center">请先选择优惠券组合</div>';
+    return;
+  }
+  const P = params.sellPrice, V = params.volume;
+  const R = params.redeem / 100;
+  const NR = (params.nonRefundRate || 100) / 100;
+  const redeemed = V * R;
+  const gmv = P * V * NR;
+  const couponProfit = (P - C) * V * NR;
+  const expiredProfit = P * V * (1 - R) * NR;
+  const orderBase = T - D;
+  const orderComm = orderBase * (params.orderMargin / 100) * redeemed;
+  const sfR = (params.serviceFeeRate || 0) / 100;
+  const serviceFeeProfit = D * sfR * redeemed;
+  const darenCost = P * redeemed * NR * (params.commission / 100);
+  const adCost = P * V * NR * (params.ad / 100);
+  const platCost = P * redeemed * NR * (params.platform / 100);
+  const invoiceCost = P * (params.invoice / 100) * V * NR;
+  const channelFee = P * (params.channelRate / 1000) * V * NR;
+  const opsCost = P * ((params.opsRate || 0) / 100) * V * NR;
+  const settleProfit = couponProfit + expiredProfit + orderComm + serviceFeeProfit - darenCost - adCost - platCost - invoiceCost - channelFee - opsCost - params.fixed;
+  const settleMargin = gmv > 0 ? settleProfit / gmv : 0;
+  const mergedProfit = couponProfit + expiredProfit;
+
+  const cards = [
+    { label: 'GMV', value: `¥${fmtMoney(gmv)}`, sub: `¥${P.toFixed(2)} × ${V.toLocaleString()} × ${(NR * 100).toFixed(0)}% = ¥${fmtMoney(gmv)}`, cls: 'highlight' },
+    { label: '月销量', value: `${V.toLocaleString()}套`, sub: `优惠券数量${(V * qty).toLocaleString()}张（${V.toLocaleString()}套 × ${qty}张/套）`, cls: '' },
+    { label: '售券利润（含过期）', value: `¥${fmtMoney(mergedProfit)}`, sub: `售券利润¥${fmtMoney(couponProfit)} + 过期利润¥${fmtMoney(expiredProfit)} = ¥${fmtMoney(mergedProfit)}`, cls: mergedProfit >= 0 ? 'pos' : 'neg' },
+    { label: '核销订单佣金额', value: `¥${fmtMoney(orderComm)}`, sub: `(¥${T}−¥${D}) × ${params.orderMargin}% × ${redeemed.toFixed(0)} = ¥${fmtMoney(orderComm)}`, cls: 'pos' },
+    { label: '服务费利润', value: `¥${fmtMoney(serviceFeeProfit)}`, sub: `¥${D} × ${(sfR * 100).toFixed(1)}% × ${redeemed.toFixed(0)} = ¥${fmtMoney(serviceFeeProfit)}`, cls: serviceFeeProfit > 0 ? 'pos' : '' },
+    { label: '综合净利润', value: `¥${fmtMoney(settleProfit)}`, sub: `售券利润+过期利润+订单佣金+服务费−达人−投流−平台−发票−通道−运营−固定 = ¥${fmtMoney(settleProfit)}`, cls: settleProfit >= 0 ? 'pos' : 'neg' },
+    { label: '综合净利率', value: `${(settleMargin * 100).toFixed(2)}%`, sub: `综合净利润¥${fmtMoney(settleProfit)} / GMV¥${fmtMoney(gmv)} = ${(settleMargin * 100).toFixed(2)}%`, cls: settleMargin >= 0 ? 'pos' : 'neg' },
+    { label: '达人佣金额', value: `¥${fmtMoney(darenCost)}`, sub: `¥${P.toFixed(2)} × ${redeemed.toFixed(0)} × ${(NR*100).toFixed(0)}% × ${params.commission}% = ¥${fmtMoney(darenCost)}`, cls: darenCost > 0 ? 'warn' : '' },
+    { label: '投流费用', value: `¥${fmtMoney(adCost)}`, sub: `¥${P.toFixed(2)} × ${V.toLocaleString()} × ${(NR*100).toFixed(0)}% × ${params.ad}% = ¥${fmtMoney(adCost)}`, cls: adCost > 0 ? 'warn' : '' },
+    { label: '平台抽佣', value: `¥${fmtMoney(platCost)}`, sub: `¥${P.toFixed(2)} × ${redeemed.toFixed(0)} × ${(NR*100).toFixed(0)}% × ${params.platform}% = ¥${fmtMoney(platCost)}`, cls: platCost > 0 ? 'warn' : '' },
+  ];
+  grid.innerHTML = cards.map(c =>
+    `<div class="ext-rcard ${c.cls}">
+      <div class="rc-label">${c.label}</div>
+      <div class="rc-value">${c.value}</div>
+      <div class="rc-sub">${c.sub}</div>
+    </div>`
+  ).join('');
+}
+
+function cpkRenderScenarioTables(params) {
+  const container = document.getElementById('cpk-scenario-tables');
+  if (!container) return;
+  const combo = cpkComboTotals();
+  const D = combo.totalDiscount, C = combo.totalCost, qty = combo.totalQty;
+  if (qty === 0) {
+    container.innerHTML = '<div style="color:var(--muted);font-size:12px;padding:16px;text-align:center">请先选择优惠券组合</div>';
+    return;
+  }
+  const comboName = cpkComboItems.map(it => {
+    const t = EXT_FUEL_TIERS_13[it.tierIdx];
+    return it.qty > 1 ? `${t.name}×${it.qty}` : t.name;
+  }).join(' + ');
+
+  const fixedComm = extGetVal('cpk.sc.fixedComm');
+  const fixedMargin = extGetVal('cpk.sc.fixedMargin') / 100;
+  const manualPrice = extGetVal('cpk.sc.fixedPrice');
+  const isManual = manualPrice > 0;
+  const priceWarn = isManual && manualPrice < C
+    ? ` <span style="color:var(--red);font-weight:400;font-size:12px">⚠ 售价低于高德成本 ¥${C.toFixed(2)}</span>` : '';
+
+  let rows1, title1, head1;
+  if (isManual) {
+    const r = extScenarioRow(D, C, params, fixedComm, 0, manualPrice);
+    r.label = '手动售价';
+    r.highlight = true;
+    rows1 = [r];
+    title1 = `方案一 · 达人佣金固定 ${fixedComm}% · 手动售价 ¥${manualPrice.toFixed(2)}${priceWarn}`;
+    head1 = '模式';
+  } else {
+    const margins = [-1, 0, 0.5, 1, 2, 3, 5, 6, 8, 10, 12, 15];
+    rows1 = margins.map(m => {
+      const r = extScenarioRow(D, C, params, fixedComm, m / 100);
+      r.label = `${m}%`;
+      r.highlight = (m === 0 || m === 3 || m === 5);
+      return r;
+    });
+    title1 = `方案一 · 达人佣金固定 ${fixedComm}% <span style="color:var(--muted);font-weight:400;font-size:12px">组合 ${comboName} · 优惠 ¥${D} · 高德 ¥${C.toFixed(2)}</span>`;
+    head1 = '净利润率';
+  }
+
+  let rows2, title2, head2;
+  const commissions = [0.5, 1, 2, 3, 5, 6, 7, 8];
+  if (isManual) {
+    rows2 = commissions.map(c => {
+      const r = extScenarioRow(D, C, params, c, 0, manualPrice);
+      r.label = `${c}%`;
+      return r;
+    });
+    let bestIdx = 0, bestDiff = Infinity;
+    rows2.forEach((r, i) => {
+      const diff = Math.abs(r.netMargin - fixedMargin);
+      if (diff < bestDiff) { bestDiff = diff; bestIdx = i; }
+    });
+    rows2[bestIdx].highlight = true;
+    title2 = `方案二 · 目标净利率 ${(fixedMargin * 100).toFixed(1)}% · 手动售价 ¥${manualPrice.toFixed(2)} <span style="color:var(--muted);font-weight:400;font-size:12px">各佣金率下的实际净利率（高亮＝最接近目标）${priceWarn.replace('⚠ 售价低于高德成本', '· ⚠ 售价低于高德成本')}</span>`;
+    head2 = '达人佣金率';
+  } else {
+    rows2 = commissions.map(c => {
+      const r = extScenarioRow(D, C, params, c, fixedMargin);
+      r.label = `${c}%`;
+      r.highlight = (c === 3 || c === 5);
+      return r;
+    });
+    title2 = `方案二 · 净利率固定 ${(fixedMargin * 100).toFixed(1)}% <span style="color:var(--muted);font-weight:400;font-size:12px">组合 ${comboName} · 优惠 ¥${D} · 高德 ¥${C.toFixed(2)}</span>`;
+    head2 = '达人佣金率';
+  }
+
+  container.innerHTML = `
+    <div style="font-size:13px;font-weight:600;margin:12px 0 6px;color:var(--text)">${title1}</div>
+    ${extBuildScenarioTable(rows1, head1, true)}
+    <div style="font-size:13px;font-weight:600;margin:20px 0 6px;color:var(--text)">${title2}</div>
+    ${extBuildScenarioTable(rows2, head2)}
+  `;
+}
+
+function cpkRender() {
+  if (!cpkInited) return;
+  const params = cpkBuildParams();
+  if (params.discount === 0) {
+    const costEl = document.getElementById('cpk-cost-display');
+    const profitEl = document.getElementById('cpk-profit-display');
+    if (costEl) costEl.innerHTML = '<span style="color:var(--muted)">请先选择组合</span>';
+    if (profitEl) profitEl.innerHTML = '';
+    const grid = document.getElementById('cpk-result-grid');
+    if (grid) grid.innerHTML = '<div style="color:var(--muted);font-size:12px;padding:16px;text-align:center">请先选择优惠券组合</div>';
+    return;
+  }
+  const manualPrice = extGetVal('cpk.sc.fixedPrice');
+  if (manualPrice > 0) {
+    params.sellPrice = manualPrice;
+  } else {
+    const targetMargin = (extGetVal('cpk.sc.fixedMargin') || 3) / 100;
+    const priced = extCalcDouyin(params.discount, params.cpCost, params, targetMargin);
+    params.sellPrice = priced.sellPrice;
+  }
+  cpkRenderModule1(params);
+  cpkRenderResult(params);
+  cpkRenderScenarioTables(params);
+}
+
+function initCpk() {
+  if (cpkInited) { cpkRender(); return; }
+  cpkInited = true;
+  cpkRenderCombo();
+
+  const addBtn = document.getElementById('cpk-combo-add');
+  if (addBtn) addBtn.addEventListener('click', () => {
+    const sel = document.getElementById('cpk-combo-select');
+    if (sel) cpkAddComboItem(+sel.value, 1);
+  });
+  const clearBtn = document.getElementById('cpk-combo-clear');
+  if (clearBtn) clearBtn.addEventListener('click', cpkClearCombo);
+  document.querySelectorAll('[data-cpk-preset]').forEach(btn => {
+    btn.addEventListener('click', () => cpkApplyComboPreset(btn.dataset.cpkPreset));
+  });
+
+  const ids = [
+    'cpk.redeem','cpk.nonRefundRate','cpk.orderMargin','cpk.volume','cpk.opsRate',
+    'cpk.gaodeServiceRate','cpk.providerServiceRate',
+    'cpk.sc.fixedComm','cpk.sc.fixedMargin','cpk.sc.fixedPrice'
+  ];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', cpkRender);
+  });
+  cpkRender();
+}
+
 /* ============ 读取/写入表单 ============ */
 const getVal = id => {
   const v = parseFloat(document.getElementById(id).value);
@@ -2001,64 +2313,7 @@ const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.v
 const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
 const getMode = name => document.querySelector(`input[name="${name}"]:checked`)?.value || 'formula';
 
-/* ============ 定价公式联动 ============ */
-function updateGasFormula() {
-  const cost = getVal('gas.cost'), plat = getVal('gas.platform'), ad = getVal('gas.ad'), margin = getVal('gas.margin');
-  const face = getVal('gas.face'), redeem = getVal('gas.redeem')/100, orderRate = getVal('gas.orderRate')/100;
-  const volume = getVal('gas.volume'), fixed = getVal('gas.fixed') * 10000;
-  const priceEl = document.getElementById('gas.price');
-  const marginEl = document.getElementById('gas.margin');
-  const mode = getMode('gas.mode');
-
-  // 新公式: P = (cost×redeem + fixed/vol - face×orderRate×redeem×(1-margin)) / (1-plat-ad-margin)
-  const denom = 1 - plat/100 - ad/100 - margin/100;
-  const numer = cost * redeem + (volume > 0 ? fixed / volume : 0) - face * orderRate * redeem * (1 - margin/100);
-
-  // 公式展示
-  setText('gas.f.numer', `${(cost * redeem).toFixed(2)} + ${(volume > 0 ? fixed/volume : 0).toFixed(2)} − ${(face * orderRate * redeem * (1 - margin/100)).toFixed(2)}`);
-  setText('gas.f.denom', `1 − ${plat}% − ${ad}% − ${margin}%`);
-
-  if (denom <= 0) {
-    setText('gas.f.result', '不可行');
-    document.getElementById('gas.f.sub').innerHTML =
-      `<span class="warn">分母 ≤ 0：费率合计 (${(plat+ad+margin).toFixed(1)}%) 超过 100%，模型不成立</span>`;
-    return;
-  }
-  const formulaPrice = numer / denom;
-  setText('gas.f.result', formulaPrice.toFixed(2) + ' 元');
-
-  if (mode === 'formula') {
-    priceEl.value = formulaPrice.toFixed(2);
-    priceEl.disabled = true;
-    marginEl.disabled = false;
-    document.getElementById('gas.price.hint').textContent = '公式自动填入';
-    document.getElementById('gas.margin.hint').textContent = '可自由调整';
-    document.getElementById('gas.margin.hint').className = 'hint accent';
-    document.getElementById('gas.f.sub').innerHTML =
-      `分子 = <span class="ok">${numer.toFixed(2)}</span> · 分母 = <span class="ok">${denom.toFixed(3)}</span> · 收入 = 售卖利润 + 过期利润 + 核销订单佣金`;
-  } else {
-    priceEl.disabled = false;
-    marginEl.disabled = true;
-    const actualPrice = getVal('gas.price');
-    // 反推利润率: net = totalRevenue × margin
-    // totalRevenue = price×vol + face×orderRate×vol×redeem
-    // net = price×vol×(1-plat-ad) - cost×vol×redeem + face×orderRate×vol×redeem - fixed
-    // margin = net / totalRevenue
-    const totalRev = actualPrice * volume + face * orderRate * volume * redeem;
-    const netProfit = actualPrice * volume * (1 - plat/100 - ad/100) - cost * volume * redeem + face * orderRate * volume * redeem - fixed;
-    const impliedMargin = totalRev > 0 ? (netProfit / totalRev) * 100 : 0;
-    setVal('gas.margin', impliedMargin.toFixed(2));
-    setText('gas.f.denom', `1 − ${plat}% − ${ad}% − ${impliedMargin.toFixed(1)}%`);
-    const diff = actualPrice - formulaPrice;
-    const sign = diff >= 0 ? '+' : '';
-    document.getElementById('gas.price.hint').textContent = '手动输入';
-    document.getElementById('gas.margin.hint').textContent = '由售价反推';
-    document.getElementById('gas.margin.hint').className = 'hint';
-    document.getElementById('gas.f.sub').innerHTML =
-      `分子 = <span class="ok">${numer.toFixed(2)}</span> · 分母 = <span class="ok">${denom.toFixed(3)}</span> · 偏差：<span class="${diff>=0?'ok':'warn'}">${sign}${diff.toFixed(2)} 元</span>`;
-  }
-}
-
+/* ============ 充电定价公式联动 ============ */
 function updateChgFormula() {
   const cost = getVal('chg.cost'), plat = getVal('chg.plat'), comp = getVal('chg.comp');
   const ad = getVal('chg.ad'), margin = getVal('chg.margin');
@@ -2147,55 +2402,19 @@ function updateRentFormula() {
 /* ============ 绑定输入 + 模式切换 ============ */
 document.querySelectorAll('input[type=number]').forEach(inp => {
   inp.addEventListener('input', () => {
-    updateGasFormula(); updateChgFormula(); updateRentFormula();
+    updateChgFormula(); updateRentFormula();
     computeAll();
   });
 });
 document.querySelectorAll('input[type=radio][name$=".mode"]').forEach(r => {
   r.addEventListener('change', () => {
-    updateGasFormula(); updateChgFormula(); updateRentFormula();
+    updateChgFormula(); updateRentFormula();
     computeAll();
   });
 });
 
 /* ============ 场景测算引擎 ============ */
 /* 按目标净利率反推售价，返回完整损益指标行 */
-function gasScenarioRow(targetMargin) {
-  const cost = getVal('gas.cost'), volume = getVal('gas.volume');
-  const redeem = getVal('gas.redeem')/100, plat = getVal('gas.platform')/100;
-  const ad = getVal('gas.ad')/100;
-  const face = getVal('gas.face'), orderRate = getVal('gas.orderRate')/100;
-  const fixed = getVal('gas.fixed') * 10000;
-  // 新公式反推售价
-  const denom = 1 - plat - ad - targetMargin;
-  const numer = cost * redeem + (volume > 0 ? fixed / volume : 0) - face * orderRate * redeem * (1 - targetMargin);
-  let price = 0, gmv = 0;
-  if (denom > 0) {
-    price = numer / denom;
-    gmv = price * volume;
-  }
-  const redeemCost = cost * volume * redeem;
-  const platformFee = gmv * plat;
-  const adSpend = gmv * ad;
-  // 三部分收入
-  const orderCommission = face * orderRate * volume * redeem; // 核销订单佣金
-  const sellingProfit = (price - cost) * volume * redeem;      // 售卖利润（核销部分）
-  const expiredRevenue = price * volume * (1 - redeem);        // 过期纯收入
-  const totalRevenue = gmv + orderCommission;
-  const gross = sellingProfit + expiredRevenue;  // 毛利 = 售卖利润 + 过期利润
-  const grossMargin = totalRevenue > 0 ? gross / totalRevenue : 0;
-  const opex = platformFee + adSpend + fixed;
-  const net = totalRevenue - redeemCost - opex;
-  const netMargin = totalRevenue > 0 ? net / totalRevenue : 0;
-  // 盈亏平衡销量
-  const perUnitContrib = price * (1 - plat - ad) - cost * redeem + face * orderRate * redeem;
-  const bepVol = perUnitContrib > 0 ? fixed / perUnitContrib : Infinity;
-  return {
-    target: targetMargin, price, gmv, redeemCost, platformFee, adSpend, fixed,
-    gross, grossMargin, opex, net, netMargin, bepVol,
-    orderCommission, sellingProfit, expiredRevenue, totalRevenue
-  };
-}
 function chgScenarioRow(targetMargin) {
   const cost = getVal('chg.cost'), vol = getVal('chg.vol') * 10000;
   const fail = getVal('chg.fail')/100, comp = getVal('chg.comp')/100;
@@ -2254,260 +2473,6 @@ const fmtP = n => !isFinite(n) ? '∞' : (n*100).toFixed(2) + '%';
 const fmtY = n => !isFinite(n) ? '∞' : n.toFixed(2);
 const cellCls = n => n > 0.0001 ? 'cell-pos' : n < -0.0001 ? 'cell-neg' : 'cell-zero';
 const bandCls = m => m < 0 ? 'band-loss' : m < 0.03 ? 'band-even' : m < 0.08 ? 'band-healthy' : 'band-excess';
-
-/* 渲染加油方案 */
-function renderGasScenarios() {
-  const tiers = [-0.05, -0.02, 0, 0.02, 0.03, 0.05, 0.06, 0.08, 0.10, 0.12, 0.15];
-  const rows = tiers.map(gasScenarioRow);
-  const currentMargin = getVal('gas.margin') / 100;
-  const cur = gasScenarioRow(currentMargin);
-
-  // 可调控区间条
-  const r0 = gasScenarioRow(0), r5 = gasScenarioRow(0.05), r8 = gasScenarioRow(0.08);
-  document.getElementById('gas-range').innerHTML = `
-    <div class="range-item"><span class="r-label">保本售价 (0%)</span><span class="r-value">${fmtY(r0.price)}</span><span class="r-unit">元</span></div>
-    <div class="range-item"><span class="r-label">稳健售价 (5%)</span><span class="r-value">${fmtY(r5.price)}</span><span class="r-unit">元</span></div>
-    <div class="range-item"><span class="r-label">目标售价 (8%)</span><span class="r-value">${fmtY(r8.price)}</span><span class="r-unit">元</span></div>
-    <div class="range-item"><span class="r-label">当前参数售价</span><span class="r-value" style="color:var(--accent)">${fmtY(cur.price)}</span><span class="r-unit">元 (${(currentMargin*100).toFixed(1)}%)</span></div>
-    <div class="range-item"><span class="r-label">可调控区间</span><span class="r-value" style="color:var(--green)">${fmtY(r0.price)} ~ ${fmtY(r8.price)}</span></div>
-  `;
-
-  // 速览卡片
-  const card = (cls, tag, label, r, unit) => `
-    <div class="speed-card ${cls}">
-      <div class="s-title"><span>${label}</span><span class="s-tag">${tag}</span></div>
-      <div class="s-main"><span class="s-price">${fmtY(r.price)}</span><span class="s-unit">${unit}</span></div>
-      <div class="s-metrics">
-        <div class="m-row"><span class="m-k">总收入</span><span class="m-v">${fmtM(r.totalRevenue)}</span></div>
-        <div class="m-row"><span class="m-k">净利额</span><span class="m-v ${cellCls(r.net)}">${fmtM(r.net)}</span></div>
-        <div class="m-row"><span class="m-k">售卖利润</span><span class="m-v">${fmtM(r.sellingProfit)}</span></div>
-        <div class="m-row"><span class="m-k">过期利润</span><span class="m-v">${fmtM(r.expiredRevenue)}</span></div>
-        <div class="m-row"><span class="m-k">订单佣金</span><span class="m-v">${fmtM(r.orderCommission)}</span></div>
-        <div class="m-row"><span class="m-k">保本销量</span><span class="m-v">${fmtM(r.bepVol)}</span></div>
-      </div>
-    </div>`;
-  document.getElementById('gas-speed').innerHTML =
-    card('breakeven','保本','保本协议 (0%)', r0, '元/张') +
-    card('stable','稳健','稳健方案 (5%)', r5, '元/张') +
-    card('target','目标','目标方案 (8%)', r8, '元/张');
-
-  // 矩阵表
-  const colHeaders = ['目标净利率','售价','GMV','订单佣金','总收入','核销成本','平台费','投流','固定','毛利额','毛利率','费用合计','净利额','净利率','保本销量'];
-  const ths = colHeaders.map((h,i)=> i===0 ? `<th>${h}</th>` : `<th>${h}</th>`).join('');
-  const trs = rows.map(r => {
-    const isCurrent = Math.abs(r.target - currentMargin) < 0.0001;
-    return `<tr class="${bandCls(r.target)} ${isCurrent?'is-current':''}">
-      <td>${(r.target*100).toFixed(0)}%</td>
-      <td>${fmtY(r.price)}</td>
-      <td>${fmtM(r.gmv)}</td>
-      <td>${fmtM(r.orderCommission)}</td>
-      <td>${fmtM(r.totalRevenue)}</td>
-      <td>${fmtM(r.redeemCost)}</td>
-      <td>${fmtM(r.platformFee)}</td>
-      <td>${fmtM(r.adSpend)}</td>
-      <td>${fmtM(r.fixed)}</td>
-      <td class="${cellCls(r.gross)}">${fmtM(r.gross)}</td>
-      <td>${fmtP(r.grossMargin)}</td>
-      <td>${fmtM(r.opex)}</td>
-      <td class="${cellCls(r.net)}">${fmtM(r.net)}</td>
-      <td class="${cellCls(r.netMargin)}">${fmtP(r.netMargin)}</td>
-      <td>${fmtM(r.bepVol)}</td>
-    </tr>`;
-  }).join('');
-  document.getElementById('gas-matrix').innerHTML =
-    `<table class="scenario-table"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
-}
-
-/* ============ 组合券售卖成本计算 ============ */
-const COMBO_PRESETS = {
-  '30x2':  [{ tierIdx: 6, qty: 2 }],
-  '30+50': [{ tierIdx: 6, qty: 1 }, { tierIdx: 8, qty: 1 }],
-  '20x3':  [{ tierIdx: 0, qty: 3 }],
-  '22x5':  [{ tierIdx: 1, qty: 5 }],
-};
-// comboItems: [{ id, tierIdx, qty }]
-let comboItems = [
-  { id: 1, tierIdx: 6, qty: 1 },
-  { id: 2, tierIdx: 8, qty: 1 },
-];
-let comboNextId = 3;
-let comboManualPrice = 65;
-
-function addComboItem(tierIdx, qty = 1) {
-  if (tierIdx < 0 || tierIdx >= GAS_TIERS.length) return;
-  comboItems.push({ id: comboNextId++, tierIdx, qty: Math.max(1, qty|0) });
-  renderComboModule();
-  computeAll();
-}
-function removeComboItem(id) {
-  comboItems = comboItems.filter(x => x.id !== id);
-  renderComboModule();
-  computeAll();
-}
-function setComboQty(id, qty) {
-  const item = comboItems.find(x => x.id === id);
-  if (!item) return;
-  item.qty = Math.max(1, qty|0);
-  renderComboModule();
-  computeAll();
-}
-function clearCombo() {
-  comboItems = [];
-  renderComboModule();
-  computeAll();
-}
-function applyComboPreset(key) {
-  const preset = COMBO_PRESETS[key];
-  if (!preset) return;
-  comboItems = preset.map(p => ({ id: comboNextId++, tierIdx: p.tierIdx, qty: p.qty }));
-  renderComboModule();
-  computeAll();
-}
-
-/* 组合汇总：总面值/总成本/总售价（每组合一套） */
-function comboTotals() {
-  let totalFace = 0, totalCost = 0, totalSavedPrice = 0, totalQty = 0;
-  comboItems.forEach(it => {
-    const s = gasTierState[it.tierIdx];
-    if (!s) return;
-    totalFace += s.face * it.qty;
-    totalCost += s.cost * it.qty;
-    totalSavedPrice += s.price * it.qty;
-    totalQty += it.qty;
-  });
-  return { totalFace, totalCost, totalSavedPrice, totalQty };
-}
-/* 组合方案矩阵单行：按目标净利润率反推组合售价 */
-function comboScenarioRow(targetMargin) {
-  const { totalCost } = comboTotals();
-  const volume = getVal('gas.volume');
-  const redeem = getVal('gas.redeem')/100;
-  const plat = getVal('gas.platform')/100;
-  const ad = getVal('gas.ad')/100;
-  const fixed = getVal('gas.fixed') * 10000;
-  const denom = 1 - plat - ad - targetMargin;
-  let comboPrice = 0, gmv = 0;
-  if (denom > 0 && volume > 0) {
-    comboPrice = (totalCost * volume * redeem + fixed) / (volume * denom);
-    gmv = comboPrice * volume;
-  }
-  const redeemCost = totalCost * volume * redeem;
-  const platformFee = gmv * plat;
-  const adSpend = gmv * ad;
-  const gross = gmv - redeemCost;
-  const grossMargin = gmv > 0 ? gross / gmv : 0;
-  const opex = platformFee + adSpend + fixed;
-  const net = gmv - redeemCost - opex;
-  const netMargin = gmv > 0 ? net / gmv : 0;
-  const perUnitContrib = comboPrice - totalCost*redeem - comboPrice*plat - comboPrice*ad;
-  const bepVol = perUnitContrib > 0 ? fixed / perUnitContrib : Infinity;
-  return { target: targetMargin, comboPrice, gmv, redeemCost, platformFee, adSpend, fixed,
-           gross, grossMargin, opex, net, netMargin, bepVol };
-}
-
-function renderComboModule() {
-  // ① 档位选择下拉
-  const sel = document.getElementById('combo-add-select');
-  if (sel) {
-    sel.innerHTML = GAS_TIERS.map((t, i) => {
-      const s = gasTierState[i];
-      return `<option value="${i}">${t.name}（面值${s.face} 成本${s.cost} 售${s.price}）</option>`;
-    }).join('');
-  }
-  // ② 组合项卡片
-  const itemsEl = document.getElementById('combo-items');
-  if (!itemsEl) return;
-  if (comboItems.length === 0) {
-    itemsEl.innerHTML = `<div class="combo-empty" style="grid-column:1/-1">组合为空 — 点击"+ 添加"或选预设组合</div>`;
-  } else {
-    itemsEl.innerHTML = comboItems.map(it => {
-      const t = GAS_TIERS[it.tierIdx];
-      const s = gasTierState[it.tierIdx];
-      return `
-      <div class="combo-item">
-        <div class="ci-head">
-          <span class="ci-name">${t.name}</span>
-          <button class="ci-remove" data-remove="${it.id}" title="移除">×</button>
-        </div>
-        <div class="ci-meta">
-          面值 ${s.face} · 成本 ${s.cost}<br>
-          档位售价 ${s.price} 元
-        </div>
-        <div class="ci-qty">
-          <button data-dec="${it.id}">−</button>
-          <input type="number" value="${it.qty}" min="1" data-qty="${it.id}">
-          <button data-inc="${it.id}">+</button>
-          <span>张 / 套</span>
-        </div>
-      </div>`;
-    }).join('');
-    // 绑定卡片内事件（事件委托）
-    itemsEl.querySelectorAll('[data-remove]').forEach(b => b.onclick = () => removeComboItem(+b.dataset.remove));
-    itemsEl.querySelectorAll('[data-inc]').forEach(b => b.onclick = () => {
-      const it = comboItems.find(x => x.id === +b.dataset.inc);
-      if (it) setComboQty(it.id, it.qty + 1);
-    });
-    itemsEl.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => {
-      const it = comboItems.find(x => x.id === +b.dataset.dec);
-      if (it && it.qty > 1) setComboQty(it.id, it.qty - 1);
-    });
-    itemsEl.querySelectorAll('input[data-qty]').forEach(inp => {
-      inp.onchange = () => setComboQty(+inp.dataset.qty, parseInt(inp.value) || 1);
-    });
-  }
-
-  // ③ 汇总 KPI
-  const totals = comboTotals();
-  const mode = document.querySelector('input[name="combo.mode"]:checked')?.value || 'formula';
-  const manualEl = document.getElementById('combo-manual-price');
-  if (manualEl) {
-    manualEl.disabled = mode !== 'manual';
-    manualEl.value = comboManualPrice;
-  }
-  const summaryEl = document.getElementById('combo-summary');
-  if (!summaryEl) return;
-  if (comboItems.length === 0) {
-    summaryEl.innerHTML = '';
-  } else {
-    const avgCost = totals.totalQty > 0 ? (totals.totalCost / totals.totalQty) : 0;
-    summaryEl.innerHTML = `
-      <div class="cs-item"><div class="cs-label">组合张数</div><div class="cs-value">${totals.totalQty}<span class="cs-unit">张</span></div></div>
-      <div class="cs-item"><div class="cs-label">总面值</div><div class="cs-value">${totals.totalFace.toFixed(2)}<span class="cs-unit">元</span></div></div>
-      <div class="cs-item purple"><div class="cs-label">总成本</div><div class="cs-value">${totals.totalCost.toFixed(2)}<span class="cs-unit">元</span></div></div>
-      <div class="cs-item accent"><div class="cs-label">档位累计售价</div><div class="cs-value">${totals.totalSavedPrice.toFixed(2)}<span class="cs-unit">元</span></div></div>
-      <div class="cs-item"><div class="cs-label">平均单张成本</div><div class="cs-value">${avgCost.toFixed(2)}<span class="cs-unit">元</span></div></div>
-    `;
-  }
-
-  // ④ 组合矩阵表
-  const matrixEl = document.getElementById('combo-matrix');
-  if (!matrixEl) return;
-  if (comboItems.length === 0) { matrixEl.innerHTML = ''; return; }
-
-  const tiers = [-0.05, -0.02, 0, 0.03, 0.05, 0.08, 0.10, 0.12, 0.15, 0.20];
-  const rows = tiers.map(comboScenarioRow);
-  const currentMargin = getVal('gas.margin') / 100;
-  const colHeaders = ['目标净利率','组合售价','GMV','核销成本','平台费','千川','固定','毛利','毛利率','费用','净利','净利率','保本销量'];
-  const trs = rows.map(r => {
-    const isCurrent = Math.abs(r.target - currentMargin) < 0.0001;
-    return `<tr class="${bandCls(r.target)} ${isCurrent?'is-current':''}">
-      <td>${(r.target*100).toFixed(0)}%</td>
-      <td>${fmtY(r.comboPrice)}</td>
-      <td>${fmtM(r.gmv)}</td>
-      <td>${fmtM(r.redeemCost)}</td>
-      <td>${fmtM(r.platformFee)}</td>
-      <td>${fmtM(r.adSpend)}</td>
-      <td>${fmtM(r.fixed)}</td>
-      <td class="${cellCls(r.gross)}">${fmtM(r.gross)}</td>
-      <td>${fmtP(r.grossMargin)}</td>
-      <td>${fmtM(r.opex)}</td>
-      <td class="${cellCls(r.net)}">${fmtM(r.net)}</td>
-      <td class="${cellCls(r.netMargin)}">${fmtP(r.netMargin)}</td>
-      <td>${fmtM(r.bepVol)}</td>
-    </tr>`;
-  }).join('');
-  matrixEl.innerHTML = `<table class="scenario-table"><thead><tr>${colHeaders.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${trs}</tbody></table>`;
-}
 
 /* 渲染充电方案 */
 function renderChgScenarios() {
@@ -2613,40 +2578,6 @@ function renderRentScenarios() {
 }
 
 /* ============ 计算引擎 ============ */
-function computeGas() {
-  const face = getVal('gas.face'), cost = getVal('gas.cost'), price = getVal('gas.price');
-  const volume = getVal('gas.volume'), redeem = getVal('gas.redeem')/100;
-  const platformRate = getVal('gas.platform')/100, adRate = getVal('gas.ad')/100;
-  const orderRate = getVal('gas.orderRate')/100;
-  const fixed = getVal('gas.fixed') * 10000;
-
-  const gmv = price * volume;
-  const couponCost = cost * volume * redeem; // 核销成本
-  const platformFee = gmv * platformRate;
-  const adSpend = gmv * adRate;
-
-  // 三部分收入
-  const orderCommission = face * orderRate * volume * redeem; // 核销订单佣金
-  const sellingProfit = (price - cost) * volume * redeem;      // 售卖利润（核销部分）
-  const expiredRevenue = price * volume * (1 - redeem);        // 过期纯收入
-  const totalRevenue = gmv + orderCommission;
-
-  const netRevenue = totalRevenue - couponCost - platformFee - adSpend - fixed;
-  const grossProfit = sellingProfit + expiredRevenue; // 毛利 = 售卖利润 + 过期利润
-  const grossMargin = totalRevenue > 0 ? grossProfit / totalRevenue : 0;
-  const netMargin = totalRevenue > 0 ? netRevenue / totalRevenue : 0;
-  const bepVolume = (fixed) / (price * (1 - platformRate - adRate) - cost * redeem + face * orderRate * redeem) || 0;
-  const roiOverall = (couponCost + platformFee + adSpend + fixed) > 0 ? netRevenue / (couponCost + platformFee + adSpend + fixed) : 0;
-
-  return {
-    label: '加油券包',
-    gmv, revenue: totalRevenue, couponCost, platformFee, adSpend, fixed,
-    netRevenue, grossProfit, grossMargin, netMargin, bepVolume, roiOverall,
-    orderCommission, sellingProfit, expiredRevenue, totalRevenue,
-    params: { face, cost, price, volume, redeem: redeem*100, platform: platformRate*100, ad: adRate*100, orderRate: orderRate*100, fixed: fixed/10000 }
-  };
-}
-
 function computeCharge() {
   const price = getVal('chg.price'), cost = getVal('chg.cost');
   const vol = getVal('chg.vol') * 10000; // 度
@@ -2788,66 +2719,6 @@ function makeBar(canvasId, labels, datasets, yLabel) {
   });
 }
 
-/* ============ 渲染业务线图表 ============ */
-function renderGas(r) {
-  // 自定义 KPI（展示三部分收入拆解）
-  const el = document.getElementById('gas-kpis');
-  el.innerHTML = `
-    <div class="kpi"><div class="label">月总收入</div><div class="value">${fmt(r.totalRevenue)}</div><div class="hint">GMV ${fmt(r.gmv)} + 订单佣金 ${fmt(r.orderCommission)}</div></div>
-    <div class="kpi green"><div class="label">售卖利润（核销部分）</div><div class="value ${cls(r.sellingProfit)}">${fmt(r.sellingProfit)}</div><div class="hint">(售价−成本)×核销量</div></div>
-    <div class="kpi ${r.expiredRevenue>=0?'green':'red'}"><div class="label">过期纯收入</div><div class="value">${fmt(r.expiredRevenue)}</div><div class="hint">售价×未核销量</div></div>
-    <div class="kpi purple"><div class="label">核销订单佣金</div><div class="value">${fmt(r.orderCommission)}</div><div class="hint">优惠金额×${r.params.orderRate}%×核销量</div></div>
-    <div class="kpi ${r.netRevenue>=0?'green':'red'}"><div class="label">净利润</div><div class="value ${cls(r.netRevenue)}">${fmt(r.netRevenue)}</div><div class="hint">净利率 ${fmtPct(r.netMargin)}</div></div>
-    <div class="kpi purple"><div class="label">盈亏平衡销量</div><div class="value">${fmt(r.bepVolume)}</div><div class="hint">张/月</div></div>
-  `;
-
-  makePie('gas-cost-pie',
-    ['核销成本', '平台费', '千川投流', '固定成本'],
-    [r.couponCost, r.platformFee, r.adSpend, r.fixed],
-    [CHART_COLORS.orange, CHART_COLORS.blue, CHART_COLORS.purple, CHART_COLORS.gray]);
-
-  // 销量敏感性 — 柱状图（含三部分收入）
-  const vols = [1000, 3000, 5000, 10000, 20000, 50000, 100000];
-  const profits = vols.map(v => {
-    const p = r.params;
-    const gmv = p.price * v;
-    const oc = p.face * p.orderRate/100 * v * p.redeem/100;
-    const totalRev = gmv + oc;
-    return (totalRev - p.cost*v*p.redeem/100 - gmv*p.platform/100 - gmv*p.ad/100 - p.fixed*10000);
-  });
-  makeBar('gas-sens', vols.map(v=>v>=10000?(v/10000)+'万':v),
-    [{ label: '净利润', data: profits, backgroundColor: profits.map(p => p >= 0 ? CHART_COLORS.green + '99' : CHART_COLORS.red + '99'), borderColor: profits.map(p => p >= 0 ? CHART_COLORS.green : CHART_COLORS.red), borderWidth: 1, borderRadius: 6 }], '净利润(元)');
-
-  // 售价-利润率曲线 — 含订单佣金
-  const prices = [];
-  const margins = [];
-  const p = r.params;
-  for (let pr = p.cost * p.redeem/100 + 1; pr < p.cost * p.redeem/100 * 5; pr += 2) {
-    prices.push(pr.toFixed(0));
-    const gmv = pr * p.volume;
-    const oc = p.face * p.orderRate/100 * p.volume * p.redeem/100;
-    const totalRev = gmv + oc;
-    const net = totalRev - p.cost*p.volume*p.redeem/100 - gmv*p.platform/100 - gmv*p.ad/100 - p.fixed*10000;
-    margins.push((net/totalRev*100));
-  }
-  makeLine('gas-price-margin', prices,
-    [{ label: '净利率(%)', data: margins, borderColor: CHART_COLORS.purple, backgroundColor: CHART_COLORS.purple + '22', fill: true, tension: .4, pointRadius: 0, pointHoverRadius: 5, borderWidth: 2.5 }], '净利率(%)');
-
-  // 盈亏平衡 — 面积图（含订单佣金）
-  const beVols = [];
-  const beProfits = [];
-  const step = Math.max(100, Math.floor((r.bepVolume || 1000) / 10));
-  for (let v = 0; v <= (r.bepVolume || 1000) * 2; v += step) {
-    beVols.push(v);
-    const gmv = p.price * v;
-    const oc = p.face * p.orderRate/100 * v * p.redeem/100;
-    const totalRev = gmv + oc;
-    beProfits.push(totalRev - p.cost*v*p.redeem/100 - gmv*p.platform/100 - gmv*p.ad/100 - p.fixed*10000);
-  }
-  makeLine('gas-be', beVols,
-    [{ label: '净利润', data: beProfits, borderColor: CHART_COLORS.green, backgroundColor: CHART_COLORS.green + '22', fill: true, tension: .4, pointRadius: 0, pointHoverRadius: 5, borderWidth: 2.5 }], '净利润(元)');
-}
-
 function renderCharge(r) {
   renderKpis('chg-kpis', r);
   makePie('chg-cost-pie',
@@ -2926,11 +2797,8 @@ function renderRent(r) {
 }
 
 function computeAll() {
-  renderGas(computeGas());
   renderCharge(computeCharge());
-  renderGasScenarios();
   renderChgScenarios();
-  renderComboModule();
   if (document.querySelector('.tab[data-tab=cargo]').classList.contains('active')) renderCargo();
 }
 
@@ -2985,8 +2853,47 @@ function saveScenario() {
   } else if (activeTab === 'charge') {
     const c = computeCharge();
     scenarios.push({ name, time, type: 'charge', charge: c });
+  } else if (activeTab === 'gas') {
+    const combo = cpkComboTotals();
+    const D = combo.totalDiscount, C = combo.totalCost, qty = combo.totalQty, T = combo.totalThreshold;
+    if (qty === 0) { alert('请先选择优惠券组合'); return; }
+    const params = cpkBuildParams();
+    const manualPrice = extGetVal('cpk.sc.fixedPrice');
+    if (manualPrice > 0) {
+      params.sellPrice = manualPrice;
+    } else {
+      const targetMargin = (extGetVal('cpk.sc.fixedMargin') || 3) / 100;
+      const priced = extCalcDouyin(params.discount, params.cpCost, params, targetMargin);
+      params.sellPrice = priced.sellPrice;
+    }
+    const P = params.sellPrice, V = params.volume;
+    const R = params.redeem / 100;
+    const NR = (params.nonRefundRate || 100) / 100;
+    const redeemed = V * R;
+    const gmv = P * V * NR;
+    const couponProfit = (P - C) * V * NR;
+    const expiredProfit = P * V * (1 - R) * NR;
+    const orderBase = T - D;
+    const orderComm = orderBase * (params.orderMargin / 100) * redeemed;
+    const sfR = (params.serviceFeeRate || 0) / 100;
+    const serviceFeeProfit = D * sfR * redeemed;
+    const darenCost = P * redeemed * NR * (params.commission / 100);
+    const adCost = P * V * NR * (params.ad / 100);
+    const platCost = P * redeemed * NR * (params.platform / 100);
+    const invoiceCost = P * (params.invoice / 100) * V * NR;
+    const channelFee = P * (params.channelRate / 1000) * V * NR;
+    const opsCost = P * ((params.opsRate || 0) / 100) * V * NR;
+    const settleProfit = couponProfit + expiredProfit + orderComm + serviceFeeProfit - darenCost - adCost - platCost - invoiceCost - channelFee - opsCost - params.fixed;
+    const totalRevenue = gmv + orderComm;
+    scenarios.push({
+      name, time, type: 'ext',
+      extData: { gmv, totalRevenue, couponProfit, expiredProfit, orderComm, serviceFeeProfit,
+        darenCost, adCost, platCost, invoiceCost, channelFee, opsCost, fixed: params.fixed,
+        settleProfit, netProfit: settleProfit,
+        settleMargin: gmv > 0 ? settleProfit / gmv : 0 }
+    });
   } else {
-    alert('请在「加油抖音」或「充电抖音」tab中保存场景');
+    alert('请在「加油抖音」「充电抖音」或「加油券包」tab中保存场景');
     return;
   }
   if (scenarios.length > 6) scenarios.shift();
@@ -3218,12 +3125,12 @@ function persistHistory() {
 }
 
 function addToHistory() {
-  const g = computeGas(), c = computeCharge();
+  const c = computeCharge();
   historyStore.unshift({
     id: Date.now(),
     time: new Date().toLocaleString('zh-CN'),
-    gas: g, charge: c,
-    params: { gas: g.params, charge: c.params }
+    charge: c,
+    params: { charge: c.params }
   });
   if (historyStore.length > 50) historyStore.pop();
   persistHistory();
@@ -3239,7 +3146,7 @@ function renderHistory() {
     <div class="hist-item">
       <div class="h-info">
         <div class="h-name">${new Date(h.id).toLocaleString('zh-CN')}</div>
-        <div class="h-meta">加油净利 ${fmt(h.gas.netRevenue)} · 充电 ${fmt(h.charge.netRevenue)}</div>
+        <div class="h-meta">充电 ${h.charge ? fmt(h.charge.netRevenue) : '—'}</div>
       </div>
       <div class="h-actions">
         <button class="load" onclick="loadHistory(${h.id})">加载参数</button>
@@ -3254,15 +3161,6 @@ function loadHistory(id) {
   if (!h) return;
   const p = h.params;
   // 加油
-  document.getElementById('gas.face').value = p.gas.face;
-  document.getElementById('gas.cost').value = p.gas.cost;
-  document.getElementById('gas.price').value = p.gas.price;
-  document.getElementById('gas.volume').value = p.gas.volume;
-  document.getElementById('gas.redeem').value = p.gas.redeem;
-  document.getElementById('gas.platform').value = p.gas.platform;
-  document.getElementById('gas.ad').value = p.gas.ad;
-  document.getElementById('gas.orderRate').value = p.gas.orderRate || 0.5;
-  document.getElementById('gas.fixed').value = p.gas.fixed;
   // 充电
   document.getElementById('chg.price').value = p.charge.price;
   document.getElementById('chg.cost').value = p.charge.cost;
@@ -3323,149 +3221,10 @@ function resetParams() {
   location.reload();
 }
 
-/* ============ 加油券包 13 档价格档位（每档独立存储） ============ */
-const GAS_TIERS = [
-  { name: '200-20A', face: 20, cost: 9.20 },
-  { name: '200-22A', face: 22, cost: 11.00 },
-  { name: '200-24A', face: 24, cost: 10.80 },
-  { name: '200-25B', face: 25, cost: 12.75 },
-  { name: '200-26A', face: 26, cost: 13.26 },
-  { name: '200-28A', face: 28, cost: 17.64 },
-  { name: '200-30A', face: 30, cost: 18.30 },
-  { name: '200-40A', face: 40, cost: 31.60 },
-  { name: '200-50A', face: 50, cost: 40.00 },
-  { name: '300-18A', face: 18, cost: 6.84 },
-  { name: '300-22A', face: 22, cost: 11.00 },
-  { name: '300-25A', face: 25, cost: 12.75 },
-  { name: '300-30A', face: 30, cost: 17.70 },
-];
-let activeGasTier = null; // 当前选中的档位 index，null 表示未选中任何档位
-
-/* 每档独立存储：face/cost/price 三个值独立保存，切换时恢复 */
-const gasTierState = {};
-GAS_TIERS.forEach((t, i) => {
-  const plat = getVal('gas.platform')/100, ad = getVal('gas.ad')/100, margin = getVal('gas.margin')/100;
-  const redeem = getVal('gas.redeem')/100, orderRate = getVal('gas.orderRate')/100;
-  const volume = getVal('gas.volume'), fixed = getVal('gas.fixed') * 10000;
-  const denom = 1 - plat - ad - margin;
-  const numer = t.cost * redeem + (volume > 0 ? fixed / volume : 0) - t.face * orderRate * redeem * (1 - margin);
-  const sugPrice = denom > 0 ? numer / denom : t.cost;
-  gasTierState[i] = { face: t.face, cost: t.cost, price: parseFloat(sugPrice.toFixed(2)) };
-});
-
-/* 把当前表单的面值/成本/售价写回到指定档位 */
-function saveGasTierState(idx) {
-  if (idx === null || idx === undefined) return;
-  gasTierState[idx] = {
-    face: getVal('gas.face'),
-    cost: getVal('gas.cost'),
-    price: getVal('gas.price'),
-  };
-}
-
-/* 按当前公式参数算建议售价（仅供首次初始化与未选中档位的显示参考） */
-function gasFormulaPrice(cost, face) {
-  const plat = getVal('gas.platform')/100, ad = getVal('gas.ad')/100, margin = getVal('gas.margin')/100;
-  const redeem = getVal('gas.redeem')/100, orderRate = getVal('gas.orderRate')/100;
-  const volume = getVal('gas.volume'), fixed = getVal('gas.fixed') * 10000;
-  const denom = 1 - plat - ad - margin;
-  const numer = cost * redeem + (volume > 0 ? fixed / volume : 0) - (face || 0) * orderRate * redeem * (1 - margin);
-  return denom > 0 ? numer / denom : cost;
-}
-
-function renderGasTiers() {
-  const el = document.getElementById('gas-tiers');
-  if (!el) return;
-  el.innerHTML = GAS_TIERS.map((t, i) => {
-    const s = gasTierState[i];
-    return `
-    <div class="tier-card ${activeGasTier === i ? 'active' : ''}" data-idx="${i}">
-      <div class="t-name">${t.name}</div>
-      <div class="t-cost">优惠 ${s.face} · 成本 ${s.cost}</div>
-      <div class="t-price">售 ${s.price}元</div>
-    </div>`;
-  }).join('');
-  el.querySelectorAll('.tier-card').forEach(card => {
-    card.addEventListener('click', () => {
-      const idx = parseInt(card.dataset.idx);
-      // ① 切换前：保存当前档位状态
-      saveGasTierState(activeGasTier);
-      activeGasTier = idx;
-      const s = gasTierState[idx];
-      // ② 载入目标档位的保存状态（成本、面值、售价都是上次保存的值）
-      setVal('gas.cost', s.cost);
-      setVal('gas.face', s.face);
-      setVal('gas.price', s.price);
-      // ③ 切到手动模式：档位自带保存的售价，让用户直接看到隐含利润率
-      document.querySelectorAll('input[name="gas.mode"]').forEach(r => r.checked = (r.value === 'manual'));
-      updateGasFormula(); updateChgFormula(); updateRentFormula();
-      renderGasTiers();
-      updateCurrentTierIndicator();
-      computeAll();
-    });
-  });
-}
-
-/* 自动保存：成本/面值/售价 任一输入变化 → 写入当前档位 */
-['gas.cost', 'gas.face', 'gas.price'].forEach(id => {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.addEventListener('input', () => {
-    if (activeGasTier !== null) {
-      saveGasTierState(activeGasTier);
-      renderGasTiers();
-      updateCurrentTierIndicator();
-    }
-  });
-});
-
-/* 更新「当前档位」指示器（方案面板标题右侧） */
-function updateCurrentTierIndicator() {
-  const el = document.getElementById('gas-current-tier');
-  if (!el) return;
-  if (activeGasTier === null) {
-    el.classList.remove('active');
-    el.innerHTML = `<span class="ti-dot"></span><span class="ti-text">未选择档位（自定义参数）</span>`;
-    return;
-  }
-  const t = GAS_TIERS[activeGasTier];
-  const s = gasTierState[activeGasTier];
-  el.classList.add('active');
-  el.innerHTML = `
-    <span class="ti-dot"></span>
-    <span class="ti-text">
-      当前优惠券：<span class="ti-name">${t.name}</span>
-      （优惠 ${s.face} · 成本 ${s.cost} · 售价 ${s.price} 元）
-    </span>`;
-}
-
 /* ============ 自动保存历史（每30秒） ============ */
 setInterval(() => { addToHistory(); }, 30000);
 
 /* ============ 启动 ============ */
-renderGasTiers();
-updateCurrentTierIndicator();
-renderComboModule();
-
-/* 组合模块事件绑定 */
-document.getElementById('combo-add-btn').onclick = () => {
-  const sel = document.getElementById('combo-add-select');
-  addComboItem(parseInt(sel.value) || 0, 1);
-};
-document.getElementById('combo-clear').onclick = () => {
-  if (comboItems.length === 0) return;
-  clearCombo();
-};
-document.querySelectorAll('.combo-toolbar button.preset').forEach(btn => {
-  btn.onclick = () => applyComboPreset(btn.dataset.preset);
-});
-document.getElementById('combo-manual-price').addEventListener('input', e => {
-  comboManualPrice = parseFloat(e.target.value) || 0;
-  renderComboModule();
-  computeAll();
-});
-
-updateGasFormula(); updateChgFormula(); updateRentFormula();
 computeAll();
 initExternal();
 
