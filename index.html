@@ -838,6 +838,16 @@
         </div>
         <div>
           <div class="section-divider">成本</div>
+          <div class="field-group">
+            <div class="field with-suffix" data-suffix="%">
+              <label for="cpk.ad">投流率</label>
+              <input type="number" class="num-input pct" id="cpk.ad" value="1" min="0" max="100" step="0.1" autocomplete="off">
+            </div>
+            <div class="field with-suffix" data-suffix="%">
+              <label for="cpk.commission">达人佣金率</label>
+              <input type="number" class="num-input pct" id="cpk.commission" value="5" min="0" max="100" step="0.5" autocomplete="off">
+            </div>
+          </div>
           <div id="cpk-cost-display" style="font-size:12px;line-height:2;color:var(--text)"></div>
         </div>
         <div>
@@ -1006,7 +1016,7 @@
     <!-- 优惠券售卖结果汇总呈现 -->
     <div class="panel" style="margin-bottom:16px">
       <h3>📊 优惠券售卖结果汇总呈现</h3>
-      <div class="note">汇总所有加油场景的售卖结果数据。</div>
+      <div class="note">汇总已保存的新口径加油场景；旧口径场景保留在上方表格中，不计入合计。</div>
       <div class="ext-result-grid" id="cargo-result-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;padding:8px 0"></div>
     </div>
 
@@ -1014,8 +1024,8 @@
     <div class="panel" style="margin-bottom:16px">
       <h3>⛽ 模块一【加油】</h3>
       <div class="charts" style="grid-template-columns:1fr 1fr">
-        <div class="chart-box"><div class="chart-title">加油 · 净利润对比</div><canvas id="cmp-gas-profit"></canvas></div>
-        <div class="chart-box"><div class="chart-title">加油 · 净利率对比</div><canvas id="cmp-gas-margin"></canvas></div>
+        <div class="chart-box"><div class="chart-title">加油 · 总利润对比</div><canvas id="cmp-gas-profit"></canvas></div>
+        <div class="chart-box"><div class="chart-title">加油 · 综合净利率对比</div><canvas id="cmp-gas-margin"></canvas></div>
       </div>
       <div class="compare-grid" id="cargo-gas-cards"></div>
     </div>
@@ -1094,6 +1104,16 @@
         </div>
         <div>
           <div class="section-divider">成本</div>
+          <div class="field-group">
+            <div class="field with-suffix" data-suffix="%">
+              <label for="ext.ad">投流率</label>
+              <input type="number" class="num-input pct" id="ext.ad" value="1" min="0" max="100" step="0.1" autocomplete="off">
+            </div>
+            <div class="field with-suffix" data-suffix="%">
+              <label for="ext.commission">达人佣金率</label>
+              <input type="number" class="num-input pct" id="ext.commission" value="5" min="0" max="100" step="0.5" autocomplete="off">
+            </div>
+          </div>
           <div id="ext-cost-display" style="font-size:12px;line-height:2;color:var(--text)"></div>
         </div>
         <div>
@@ -1233,84 +1253,88 @@ function extGetVal(id) {
 }
 function extSetVal(id, v) { const el = document.getElementById(id); if (el) el.value = v; }
 
-/* 抖音自运营：月度损益计算（挣钱口径）
-   核销量 = volume × redeemRate
-   售券利润 = (sellPrice - gaodeCost) × 核销量
-   过期利润 = sellPrice × volume × (1 - redeemRate)（纯收入，不计入利润率结算）
-   订单利润 = (threshold - discount) × orderMargin × 核销量
-   服务费利润 = discount × serviceFeeRate × 核销量
-   达人成本 = sellPrice × 核销量 × NR × commissionRate
-   平台成本 = sellPrice × 核销量 × NR × platformRate
-   投流费用 = sellPrice × volume × NR × adRate（基于GMV）
-   发票成本 = sellPrice × invoiceRate × volume × NR
-   通道费   = sellPrice × channelRate‰ × volume × NR
-   运营成本 = sellPrice × opsRate × volume × NR
-   挣钱口径净利润 = 售券利润 + 订单利润 + 服务费利润 - 达人 - 平台 - 投流 - 发票 - 通道费 - 运营 - 固定
-   反推售价（目标净利率由售卖利润达成）:
-   售券利润=(P-C)×V×NR, 过期利润=P×V×(1-R)×NR（不参与净利润计算，仅作参考）
-   P = (C×R - (T-D)×orderM×R - D×sfR×R + fixed/V) / (R - R×NR×comm - R×NR×plat - NR×ad - NR×inv - NR×chan - NR×ops - M)
-*/
-function extCalcDouyin(discount, gaodeCost, params, targetMargin) {
+/* 加油统一损益口径：所有收入与计入的费用按未退款销量计算。 */
+const FUEL_PROFIT_VERSION = 2;
+
+function fuelProfitFactors(discount, gaodeCost, params) {
   const R = params.redeem / 100;
-  const NR = (params.nonRefundRate || 100) / 100;
-  const orderM = params.orderMargin / 100;
-  const sfR = (params.serviceFeeRate || 0) / 100;
-  const commR = params.commission / 100;
-  const platR = params.platform / 100;
-  const adR = (params.ad || 0) / 100;
-  const invR = params.invoice / 100;
-  const chanR = params.channelRate / 1000; // ‰ → decimal
-  const opsR = (params.opsRate || 0) / 100;
-  const V = params.volume || 1;
-  const fixed = params.fixed;
-  const threshold = params.threshold || 0;
-  const orderBase = threshold - discount; // 优惠后金额
-
-  // 反推售价：挣钱口径，达人/平台/投流/发票/通道/运营按未退款率 NR 计算
-  const numer = gaodeCost * R - orderBase * orderM * R - discount * sfR * R + fixed / V;
-  const denom = R - R * NR * commR - R * NR * platR - NR * adR - NR * invR - NR * chanR - NR * opsR - targetMargin;
-  let sellPrice = 0;
-  let clamped = false;
-  if (denom > 0.0001) sellPrice = numer / denom;
-  // 兜底：售价不低于高德成本，售卖本身必须盈利
-  if (sellPrice > 0 && sellPrice < gaodeCost) { sellPrice = gaodeCost; clamped = true; }
-
-  return { sellPrice, denom, numer, clamped };
+  return {
+    gaodePerSale: gaodeCost * R,
+    orderPerSale: (params.threshold - discount) * R * params.orderMargin / 100,
+    servicePerSale: discount * R * params.serviceFeeRate / 100,
+    feeRate: (params.commission + params.platform + params.invoice + params.ad) / 100,
+  };
 }
 
-// 给定售价，计算月度损益明细
+function extCalcDouyin(discount, gaodeCost, params, targetMargin) {
+  const f = fuelProfitFactors(discount, gaodeCost, params);
+  // 总利润 / GMV 中的销量与未退款率约去，按同一口径反推售价。
+  const numer = f.gaodePerSale - f.orderPerSale - f.servicePerSale;
+  const denom = 1 - f.feeRate - targetMargin;
+  let sellPrice = denom > 0.0001 ? numer / denom : 0;
+  const clamped = sellPrice > 0 && sellPrice < gaodeCost;
+  if (clamped) sellPrice = gaodeCost;
+  return { sellPrice: Math.max(0, sellPrice), denom, numer, clamped };
+}
+
 function extCalcDouyinDetail(discount, gaodeCost, params, sellPrice) {
-  const R = params.redeem / 100;
-  const NR = (params.nonRefundRate || 100) / 100;
-  const orderM = params.orderMargin / 100;
-  const sfR = (params.serviceFeeRate || 0) / 100;
-  const commR = params.commission / 100;
-  const platR = params.platform / 100;
-  const invR = params.invoice / 100;
-  const chanR = params.channelRate / 1000;
-  const opsR = (params.opsRate || 0) / 100;
-  const V = params.volume;
-  const fixed = params.fixed;
-  const threshold = params.threshold || 0;
-  const orderBase = threshold - discount;
-
-  const redeemed = V * R;
-  const couponProfit = (sellPrice - gaodeCost) * V * NR;
-  const expiredProfit = sellPrice * V * (1 - R) * NR;
-  const orderProfit = orderBase * orderM * redeemed;
-  const serviceFeeProfit = discount * sfR * redeemed;
-  const darenCost = sellPrice * redeemed * NR * commR;
-  const platCost = sellPrice * redeemed * NR * platR;
-  const invoiceCost = sellPrice * invR * V * NR;
-  const channelFee = sellPrice * chanR * V * NR;
-  const opsCost = sellPrice * opsR * V * NR;
-  const totalProfit = couponProfit + expiredProfit + orderProfit + serviceFeeProfit - darenCost - platCost - invoiceCost - channelFee - opsCost - fixed;
-  const revenue = sellPrice * V;
-  const margin = revenue > 0 ? totalProfit / revenue : 0;
-
+  const f = fuelProfitFactors(discount, gaodeCost, params);
+  const eligible = params.volume * params.nonRefundRate / 100;
+  const gmv = sellPrice * eligible;
+  const gaodeTotal = eligible * f.gaodePerSale;
+  const darenCost = gmv * params.commission / 100;
+  const platCost = gmv * params.platform / 100;
+  const invoiceCost = gmv * params.invoice / 100;
+  const adCost = gmv * params.ad / 100;
+  const opsCost = gmv * params.opsRate / 100;
+  const totalFees = darenCost + platCost + invoiceCost + adCost;
+  const couponProfit = eligible * (sellPrice - f.gaodePerSale - sellPrice * f.feeRate);
+  const orderComm = eligible * f.orderPerSale;
+  const serviceFeeProfit = eligible * f.servicePerSale;
+  const totalProfit = couponProfit + orderComm + serviceFeeProfit;
   return {
-    redeemed, couponProfit, expiredProfit, orderProfit, serviceFeeProfit, darenCost, platCost,
-    invoiceCost, channelFee, opsCost, fixed, totalProfit, revenue, margin, sellPrice
+    gmv, volume: params.volume, gaodeTotal, darenCost, platCost, invoiceCost, adCost, opsCost,
+    totalFees, couponProfit, orderComm, serviceFeeProfit, totalProfit,
+    totalRevenue: gmv + orderComm + serviceFeeProfit,
+    netMargin: gmv > 0 ? totalProfit / gmv : 0,
+    gaodeServiceProfit: eligible * discount * params.redeem / 100 * (params.gaodeServiceRate ?? 0) / 100,
+    providerServiceProfit: eligible * discount * params.redeem / 100 * (params.providerServiceRate ?? 0) / 100,
+  };
+}
+
+function fuelBindCostInputs(prefix, render) {
+  const commission = document.getElementById(`${prefix}.commission`);
+  const scenarioCommission = document.getElementById(`${prefix}.sc.fixedComm`);
+  commission.value = scenarioCommission.value;
+  commission.addEventListener('input', () => {
+    scenarioCommission.value = commission.value;
+    render();
+  });
+  scenarioCommission.addEventListener('input', () => { commission.value = scenarioCommission.value; });
+  document.getElementById(`${prefix}.ad`).addEventListener('input', render);
+}
+
+function fuelSellPrice(prefix, params) {
+  const manual = extGetVal(`${prefix}.sc.fixedPrice`);
+  return manual > 0 ? manual : extCalcDouyin(params.discount, params.cpCost, params,
+    extGetVal(`${prefix}.sc.fixedMargin`) / 100).sellPrice;
+}
+
+function fuelResultExpressions(p) {
+  const v = `${p.volume.toLocaleString()} × ${p.nonRefundRate}%`;
+  const price = `¥${p.sellPrice.toFixed(2)}`;
+  const fees = `${p.commission}% + ${p.platform}% + ${p.invoice}% + ${p.ad}%`;
+  const coupon = `${price} − ¥${p.cpCost.toFixed(2)} × ${p.redeem}% − ${price} × (${fees})`;
+  const order = `(¥${p.threshold} − ¥${p.discount}) × ${p.redeem}% × ${p.orderMargin}%`;
+  const service = rate => `¥${p.discount} × ${p.redeem}% × ${rate}%`;
+  return {
+    gmv: `${v} × ${price}`,
+    couponProfit: `${v} × (${coupon})`,
+    orderComm: `${v} × ${order}`,
+    serviceFeeProfit: `${v} × ${service(p.serviceFeeRate)}`,
+    totalProfit: `${v} × (${coupon} + ${order} + ${service(p.serviceFeeRate)})`,
+    gaodeServiceProfit: `${v} × ${service(p.gaodeServiceRate)}`,
+    providerServiceProfit: `${v} × ${service(p.providerServiceRate)}`,
   };
 }
 
@@ -1367,10 +1391,9 @@ function extBuildParams() {
     fixed: 0,
     // 抖音自运营
     commission: extGetVal('ext.sc.fixedComm'),
-    ad: 1,
+    ad: extGetVal('ext.ad'),
     platform: 1,
     invoice: 6,
-    channelRate: 3,
     opsRate: extGetVal('ext.opsRate'),
     serviceFeeRate: extGetVal('ext.serviceFeeRate'),
     sellPrice: 0,
@@ -1389,68 +1412,81 @@ function extUpdateHints(p) {
   if (bp) bp.textContent = `${buyPrice.toFixed(1)} 元`;
 }
 
-/* 模块一：成本与利润展示 */
-function extRenderModule1(params) {
-  const costEl = document.getElementById('ext-cost-display');
-  const profitEl = document.getElementById('ext-profit-display');
-  if (!costEl || !profitEl) return;
+const FUEL_FORMULAS = {
+  couponProfit: '销量 × 未退款率 × [售价 − 券成本 × 核销率 − 售价 × (达人佣金率 + 平台佣金率 + 发票率 + 投流率)]',
+  orderComm: '销量 × 未退款率 × (门槛 − 优惠金额) × 核销率 × 核销订单佣金率',
+  serviceFeeProfit: '销量 × 未退款率 × 优惠金额 × 核销率 × 服务费比例',
+  totalProfit: '销量 × 未退款率 × [售价 − 券成本 × 核销率 − 售价 × (达人佣金率 + 平台佣金率 + 发票率 + 投流率) + (门槛 − 优惠金额) × 核销率 × 核销订单佣金率 + 优惠金额 × 核销率 × 服务费比例]',
+};
 
-  const combo = extComboTotals();
-  const D = combo.totalDiscount, C = combo.totalCost, qty = combo.totalQty, T = combo.totalThreshold;
-  if (qty === 0) {
-    costEl.innerHTML = '<span style="color:var(--muted)">请先选择组合</span>';
-    profitEl.innerHTML = '';
+function fuelRenderModule1(prefix, p, qty, d) {
+  const costEl = document.getElementById(`${prefix}-cost-display`);
+  const profitEl = document.getElementById(`${prefix}-profit-display`);
+  if (!qty) {
+    costEl.textContent = '请先选择组合';
+    profitEl.textContent = '';
     return;
   }
-
-  const R = params.redeem / 100;
-  const NR = (params.nonRefundRate || 100) / 100;
-  const V = params.volume;
-  const redeemed = V * R;
-  const P = params.sellPrice; // 来自方案表的反推售价
-
-  // 成本展示（达人/平台/投流/发票/通道/运营按未退款率 NR 计算）
-  const adCost = P * V * NR * (params.ad / 100);
-  const commCost = P * redeemed * NR * (params.commission / 100);
-  const platCost = P * redeemed * NR * (params.platform / 100);
-  const invCost = P * (params.invoice / 100) * V * NR;
-  const chanCost = P * (params.channelRate / 1000) * V * NR;
-  const opsCost = P * ((params.opsRate || 0) / 100) * V * NR;
-
+  const money = n => `¥${fmtMoney(n)}`;
+  const breakdown = [
+    ['达人佣金率', p.commission, d.darenCost], ['平台佣金率', p.platform, d.platCost],
+    ['用户发票', p.invoice, d.invoiceCost], ['投流率', p.ad, d.adCost],
+  ];
   costEl.innerHTML = [
-    `<div>高德成本 <b>¥${C.toFixed(2)}</b></div>`,
-    `<div>投流率 <b>${params.ad}%</b> → ¥${adCost.toFixed(2)}</div>`,
-    `<div>达人佣金率 <b>${params.commission}%</b> → ¥${commCost.toFixed(2)}</div>`,
-    `<div>平台佣金率 <b>${params.platform}%</b> → ¥${platCost.toFixed(2)}</div>`,
-    `<div>用户发票 <b>${params.invoice}%</b> → ¥${invCost.toFixed(2)}</div>`,
-    `<div>订单通道费 <b>${params.channelRate}‰</b> → ¥${chanCost.toFixed(2)}</div>`,
-    `<div>运营成本率 <b>${params.opsRate || 0}%</b> → ¥${opsCost.toFixed(2)}</div>`,
+    `<div>高德成本 <b>¥${p.cpCost.toFixed(2)}</b> / 套 · 核销券成本 ${money(d.gaodeTotal)}</div>`,
+    ...breakdown.map(([name, rate, value]) => `<div>${name} <b>${rate}%</b> → ${money(value)}</div>`),
+    `<div>运营成本率 <b>${p.opsRate}%</b> → ${money(d.opsCost)}（仅展示）</div>`,
   ].join('');
-
-  // 利润展示（综合净利润 = 售券利润 + 过期利润 + 订单佣金 + 服务费 − 各项费用 − 固定）
-  const couponProfit = (P - C) * V * NR;
-  const expiredProfit = P * V * (1 - R) * NR;
-  const orderProfit = (T - D) * (params.orderMargin / 100) * redeemed;
-  const sfR = (params.serviceFeeRate || 0) / 100;
-  const serviceFeeProfit = D * sfR * redeemed;
-  const settleProfit = couponProfit + expiredProfit + orderProfit + serviceFeeProfit - commCost - platCost - adCost - invCost - chanCost - opsCost - params.fixed;
-  const gmv = P * V * NR;
-  const settleMargin = gmv > 0 ? settleProfit / gmv : 0;
-  const mergedProfit = couponProfit + expiredProfit;
-
+  const expr = fuelResultExpressions(p);
+  const color = n => n >= 0 ? 'var(--green)' : 'var(--red)';
+  const line = (label, key) => `<div><b>${label}</b> = ${FUEL_FORMULAS[key] || (key === 'gaodeServiceProfit' ? '销量 × 未退款率 × 优惠金额 × 核销率 × 高德抽成率' : '销量 × 未退款率 × 优惠金额 × 核销率 × 服务商抽成率')}<br>${expr[key]} = <b style="color:${color(d[key])}">${money(d[key])}</b></div>`;
   profitEl.innerHTML = [
-    `<div>售券利润（含过期）= 售券利润¥${fmtMoney(couponProfit)} + 过期利润¥${fmtMoney(expiredProfit)} = <b style="color:${mergedProfit >= 0 ? 'var(--green)' : 'var(--red)'}">¥${fmtMoney(mergedProfit)}</b></div>`,
-    `<div>订单利润 = (¥${T} − ¥${D}) × ${params.orderMargin}% × ${redeemed.toFixed(0)} = <b style="color:var(--green)">¥${fmtMoney(orderProfit)}</b></div>`,
-    `<div>服务费利润 = ¥${D} × ${(sfR * 100).toFixed(1)}% × ${redeemed.toFixed(0)} = <b style="color:var(--green)">¥${fmtMoney(serviceFeeProfit)}</b></div>`,
-    `<div>− 达人成本 <b style="color:var(--red)">¥${fmtMoney(commCost)}</b></div>`,
-    `<div>− 平台成本 <b style="color:var(--red)">¥${fmtMoney(platCost)}</b></div>`,
-    `<div>− 投流费用 <b style="color:var(--red)">¥${fmtMoney(adCost)}</b></div>`,
-    `<div>− 用户发票 <b style="color:var(--red)">¥${fmtMoney(invCost)}</b></div>`,
-    `<div>− 通道费 <b style="color:var(--red)">¥${fmtMoney(chanCost)}</b></div>`,
-    `<div>− 运营成本 <b style="color:var(--red)">¥${fmtMoney(opsCost)}</b></div>`,
-    `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);font-weight:700;font-size:13px">`,
-    `综合净利润 <b style="color:${settleProfit >= 0 ? 'var(--green)' : 'var(--red)'}">¥${fmtMoney(settleProfit)}</b> <span style="color:var(--muted);font-weight:400">综合净利率 ${(settleMargin * 100).toFixed(2)}%</span></div>`,
+    line('总利润', 'totalProfit'), line('售券利润（含过期）', 'couponProfit'),
+    line('订单佣金利润', 'orderComm'), line('服务费利润', 'serviceFeeProfit'),
+    ...(prefix === 'cpk' ? [line('高德抽成', 'gaodeServiceProfit'), line('服务商抽成', 'providerServiceProfit')] : []),
+    `<div style="color:var(--muted);margin-top:6px">已在售券利润中扣除：核销券成本 ${money(d.gaodeTotal)}</div>`,
+    ...breakdown.map(([name, , value]) => `<div>${name} <b>${money(value)}</b>（已扣除）</div>`),
+    `<div>运营成本 <b>${money(d.opsCost)}</b>（仅展示，不计入总利润）</div>`,
+    `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)"><b>总利润 <span style="color:${color(d.totalProfit)}">${money(d.totalProfit)}</span></b> · 综合净利率 ${(d.netMargin * 100).toFixed(2)}%</div>`,
   ].join('');
+}
+
+function fuelRenderCards(grid, d, p) {
+  const money = n => `¥${fmtMoney(n)}`;
+  const expr = p ? fuelResultExpressions(p) : null;
+  const ratio = `${(d.netMargin * 100).toFixed(2)}%`;
+  const card = (label, key, fallback) => ({ label, value: money(d[key]),
+    sub: `${expr ? `${expr[key]} = ${money(d[key])}` : fallback}`,
+    cls: d[key] >= 0 ? 'pos' : 'neg' });
+  const cards = [
+    { label: 'GMV', value: money(d.gmv), sub: expr ? `${expr.gmv} = ${money(d.gmv)}` : '新口径场景合计', cls: 'highlight' },
+    { label: '月销量', value: `${d.volume.toLocaleString()}套`, sub: `优惠券数量 ${d.couponCount.toLocaleString()} 张` },
+    card('售券利润（含过期）', 'couponProfit', `各场景售券利润合计 · ${FUEL_FORMULAS.couponProfit}`),
+    card('订单佣金利润', 'orderComm', `各场景订单佣金利润合计 · ${FUEL_FORMULAS.orderComm}`),
+    { ...card('服务费利润', 'serviceFeeProfit', `各场景服务费利润合计 · ${FUEL_FORMULAS.serviceFeeProfit}`),
+      ...(p?.gaodeServiceRate != null ? { sub: `${expr.serviceFeeProfit} = ${money(d.serviceFeeProfit)}（高德 ${money(d.gaodeServiceProfit)} + 服务商 ${money(d.providerServiceProfit)}）` } : {}) },
+    card('总利润', 'totalProfit', `售券利润 ${money(d.couponProfit)} + 订单佣金利润 ${money(d.orderComm)} + 服务费利润 ${money(d.serviceFeeProfit)} = ${money(d.totalProfit)}`),
+    { label: '综合净利率', value: ratio, sub: `总利润 ${money(d.totalProfit)} ÷ GMV ${money(d.gmv)} = ${d.gmv > 0 ? ratio : '0.00%（GMV 为 0）'}`, cls: d.netMargin >= 0 ? 'pos' : 'neg' },
+    ...[['达人佣金额', 'darenCost', p?.commission], ['投流费用', 'adCost', p?.ad], ['平台抽佣', 'platCost', p?.platform]].map(([label, key, rate]) => ({
+      label, value: money(d[key]), sub: p ? `GMV ${money(d.gmv)} × ${rate}% = ${money(d[key])}` : '各场景按各自费率计算后合计', cls: d[key] > 0 ? 'warn' : '',
+    })),
+  ];
+  grid.innerHTML = cards.map(c => `<div class="ext-rcard ${c.cls || ''}"><div class="rc-label">${c.label}</div><div class="rc-value">${c.value}</div><div class="rc-sub">${c.sub}</div></div>`).join('');
+}
+
+function fuelRenderResult(prefix, p, qty, d) {
+  const grid = document.getElementById(`${prefix}-result-grid`);
+  if (!qty) {
+    grid.textContent = '请先选择优惠券组合';
+    return;
+  }
+  fuelRenderCards(grid, { ...d, couponCount: d.volume * qty }, p);
+}
+
+/* 模块一：成本与利润展示 */
+function extRenderModule1(params) {
+  const qty = extComboTotals().totalQty;
+  fuelRenderModule1('ext', params, qty, extCalcDouyinDetail(params.discount, params.cpCost, params, params.sellPrice));
 }
 
 function fmtMoney(v) {
@@ -1631,57 +1667,8 @@ function extRenderKpi(kpiEl, channel, params) {
 
 /* 模块二：售卖结果呈现（使用组合券总额） */
 function extRenderResult(params) {
-  const grid = document.getElementById('ext-result-grid');
-  if (!grid) return;
-  const combo = extComboTotals();
-  const D = combo.totalDiscount, C = combo.totalCost, qty = combo.totalQty, T = combo.totalThreshold;
-  if (qty === 0) {
-    grid.innerHTML = '<div style="color:var(--muted);font-size:12px;padding:16px;text-align:center">请先选择优惠券组合</div>';
-    return;
-  }
-  const P = params.sellPrice, V = params.volume;
-  const R = params.redeem / 100;
-  const NR = (params.nonRefundRate || 100) / 100;
-  const redeemed = V * R;
-  const expired = V * (1 - R);
-  const gmv = P * V * NR;
-  const couponProfit = (P - C) * V * NR;
-  const expiredProfit = P * V * (1 - R) * NR;
-  const orderBase = T - D; // 优惠后金额
-  const orderComm = orderBase * (params.orderMargin / 100) * redeemed;
-  const sfR = (params.serviceFeeRate || 0) / 100;
-  const serviceFeeProfit = D * sfR * redeemed;
-  const darenCost = P * redeemed * NR * (params.commission / 100);
-  const adCost = P * V * NR * (params.ad / 100);
-  const platCost = P * redeemed * NR * (params.platform / 100);
-  // 完整利润公式
-  const invoiceCost = P * (params.invoice / 100) * V * NR;
-  const channelFee = P * (params.channelRate / 1000) * V * NR;
-  const opsCost = P * ((params.opsRate || 0) / 100) * V * NR;
-  // 综合净利润 = 售券利润 + 过期利润 + 订单佣金 + 服务费 − 各项费用 − 固定
-  const settleProfit = couponProfit + expiredProfit + orderComm + serviceFeeProfit - darenCost - adCost - platCost - invoiceCost - channelFee - opsCost - params.fixed;
-  const settleMargin = gmv > 0 ? settleProfit / gmv : 0;
-  const mergedProfit = couponProfit + expiredProfit;
-
-  const cards = [
-    { label: 'GMV', value: `¥${fmtMoney(gmv)}`, sub: `¥${P.toFixed(2)} × ${V.toLocaleString()} × ${(NR * 100).toFixed(0)}% = ¥${fmtMoney(gmv)}`, cls: 'highlight' },
-    { label: '月销量', value: `${V.toLocaleString()}套`, sub: `优惠券数量${(V * qty).toLocaleString()}张（${V.toLocaleString()}套 × ${qty}张/套）`, cls: '' },
-    { label: '售券利润（含过期）', value: `¥${fmtMoney(mergedProfit)}`, sub: `售券利润¥${fmtMoney(couponProfit)} + 过期利润¥${fmtMoney(expiredProfit)} = ¥${fmtMoney(mergedProfit)}`, cls: mergedProfit >= 0 ? 'pos' : 'neg' },
-    { label: '核销订单佣金额', value: `¥${fmtMoney(orderComm)}`, sub: `(¥${T}−¥${D}) × ${params.orderMargin}% × ${redeemed.toFixed(0)} = ¥${fmtMoney(orderComm)}`, cls: 'pos' },
-    { label: '服务费利润', value: `¥${fmtMoney(serviceFeeProfit)}`, sub: `¥${D} × ${(sfR * 100).toFixed(1)}% × ${redeemed.toFixed(0)} = ¥${fmtMoney(serviceFeeProfit)}`, cls: serviceFeeProfit > 0 ? 'pos' : '' },
-    { label: '综合净利润', value: `¥${fmtMoney(settleProfit)}`, sub: `售券利润+过期利润+订单佣金+服务费−达人−投流−平台−发票−通道−运营−固定 = ¥${fmtMoney(settleProfit)}`, cls: settleProfit >= 0 ? 'pos' : 'neg' },
-    { label: '综合净利率', value: `${(settleMargin * 100).toFixed(2)}%`, sub: `综合净利润¥${fmtMoney(settleProfit)} / GMV¥${fmtMoney(gmv)} = ${(settleMargin * 100).toFixed(2)}%`, cls: settleMargin >= 0 ? 'pos' : 'neg' },
-    { label: '达人佣金额', value: `¥${fmtMoney(darenCost)}`, sub: `¥${P.toFixed(2)} × ${redeemed.toFixed(0)} × ${(NR*100).toFixed(0)}% × ${params.commission}% = ¥${fmtMoney(darenCost)}`, cls: darenCost > 0 ? 'warn' : '' },
-    { label: '投流费用', value: `¥${fmtMoney(adCost)}`, sub: `¥${P.toFixed(2)} × ${V.toLocaleString()} × ${(NR*100).toFixed(0)}% × ${params.ad}% = ¥${fmtMoney(adCost)}`, cls: adCost > 0 ? 'warn' : '' },
-    { label: '平台抽佣', value: `¥${fmtMoney(platCost)}`, sub: `¥${P.toFixed(2)} × ${redeemed.toFixed(0)} × ${(NR*100).toFixed(0)}% × ${params.platform}% = ¥${fmtMoney(platCost)}`, cls: platCost > 0 ? 'warn' : '' },
-  ];
-  grid.innerHTML = cards.map(c =>
-    `<div class="ext-rcard ${c.cls}">
-      <div class="rc-label">${c.label}</div>
-      <div class="rc-value">${c.value}</div>
-      <div class="rc-sub">${c.sub}</div>
-    </div>`
-  ).join('');
+  fuelRenderResult('ext', params, extComboTotals().totalQty,
+    extCalcDouyinDetail(params.discount, params.cpCost, params, params.sellPrice));
 }
 
 /* 模块三：方案测算表 */
@@ -1695,57 +1682,32 @@ function extScenarioRow(discount, gaodeCost, params, commissionOverride, marginO
     P = bep.sellPrice;
     clamped = bep.clamped;
   }
-  const V = params.volume;
-  const R = params.redeem / 100;
-  const NR = (params.nonRefundRate || 100) / 100;
-  const redeemed = V * R;
-  const expired = V * (1 - R);
-
-  const couponProfit = (P - gaodeCost) * V * NR;
-  const expiredProfit = P * V * (1 - R) * NR;
-  const orderBase = (params.threshold || 0) - discount;
-  const orderComm = orderBase * (params.orderMargin / 100) * redeemed;
-  const sfR = (params.serviceFeeRate || 0) / 100;
-  const serviceFeeProfit = discount * sfR * redeemed;
-  const darenCost = P * redeemed * NR * (commissionOverride / 100);
-  const adCost = P * V * NR * (params.ad / 100);
-  const platCost = P * redeemed * NR * (params.platform / 100);
-  const invoiceCost = P * (params.invoice / 100) * V * NR;
-  const channelFee = P * (params.channelRate / 1000) * V * NR;
-  const opsCost = P * ((params.opsRate || 0) / 100) * V * NR;
-  const totalCosts = darenCost + adCost + platCost + invoiceCost + channelFee + opsCost + params.fixed;
-  // 综合净利润 = 售券利润 + 过期利润 + 订单佣金 + 服务费 − 各项费用
-  const netProfit = couponProfit + expiredProfit + orderComm + serviceFeeProfit - totalCosts;
-  const gmv = P * V * NR;
-  const netMargin = gmv > 0 ? netProfit / gmv : 0;
-  const totalRevenue = couponProfit + expiredProfit + orderComm;
-  const totalFees = darenCost + adCost + platCost + invoiceCost + channelFee + opsCost + params.fixed;
-
-  const darenProfitComm = couponProfit * (commissionOverride / 100);
-
-  return { P, gmv, orderComm, netProfit, netMargin, volume: V, gaodeTotal: gaodeCost * redeemed, platCost, darenCost, darenProfitComm, couponProfit, serviceFeeProfit, adCost, totalFees, totalRevenue, clamped };
+  const detail = extCalcDouyinDetail(discount, gaodeCost, p, P);
+  const darenProfitComm = detail.couponProfit * commissionOverride / 100;
+  return { ...detail, P, clamped, darenProfitComm };
 }
 
 function extBuildScenarioTable(rows, headerLabel, showProfitComm) {
-  const cols = ['售价', 'GMV', '订单佣金', '服务费利润', '综合净利润', '销量', '核销券成本', '平台费', '达人佣金额', '投流费用', '总费用', '总收入', '综合净利率'];
+  const cols = ['售价', 'GMV', '售券利润（含过期）', '订单佣金利润', '服务费利润', '总利润', '销量', '核销券成本', '平台费', '达人佣金额', '投流费用', '四项费合计', '总收入', '综合净利率'];
   let html = '<div class="ext-scenario-wrap"><table class="ext-stbl"><thead><tr>';
   html += `<th>${headerLabel}</th>`;
   cols.forEach((c, i) => {
-    if (i === 8 && showProfitComm) html += `<th title="售券利润 × 达人佣金率">佣金(按利润)</th>`;
+    if (i === 9 && showProfitComm) html += `<th title="售券利润（含过期）× 达人佣金率，仅供参考，实际按 GMV 扣款">佣金(按利润参考)</th>`;
     html += `<th>${c}</th>`;
   });
   html += '</tr></thead><tbody>';
   rows.forEach(r => {
-    const npCls = r.netProfit >= 0 ? 'pos' : 'neg';
-    const nm = r.netMargin ?? (r.gmv > 0 ? r.netProfit / r.gmv : 0);
+    const npCls = r.totalProfit >= 0 ? 'pos' : 'neg';
+    const nm = r.netMargin;
     const nmCls = nm >= 0 ? 'pos' : 'neg';
     html += `<tr${r.highlight ? ' class="hl-row"' : ''}>`;
     html += `<td>${r.label}${r.clamped ? ' <span style="color:var(--accent-2);font-size:11px" title="公式售价低于成本，已按成本价兜底">⚠兜底</span>' : ''}</td>`;
     html += `<td>¥${r.P.toFixed(2)}</td>`;
     html += `<td>¥${fmtMoney(r.gmv)}</td>`;
-    html += `<td>¥${fmtMoney(r.orderComm)}</td>`;
-    html += `<td class="${(r.serviceFeeProfit ?? 0) >= 0 ? 'pos' : 'neg'}">¥${fmtMoney(r.serviceFeeProfit ?? 0)}</td>`;
-    html += `<td class="${npCls}">¥${fmtMoney(r.netProfit)}</td>`;
+    html += `<td title="${FUEL_FORMULAS.couponProfit}">¥${fmtMoney(r.couponProfit)}</td>`;
+    html += `<td title="${FUEL_FORMULAS.orderComm}">¥${fmtMoney(r.orderComm)}</td>`;
+    html += `<td title="${FUEL_FORMULAS.serviceFeeProfit}" class="${r.serviceFeeProfit >= 0 ? 'pos' : 'neg'}">¥${fmtMoney(r.serviceFeeProfit)}</td>`;
+    html += `<td title="${FUEL_FORMULAS.totalProfit}" class="${npCls}">¥${fmtMoney(r.totalProfit)}</td>`;
     html += `<td>${r.volume.toLocaleString()}</td>`;
     html += `<td>¥${fmtMoney(r.gaodeTotal)}</td>`;
     html += `<td>¥${fmtMoney(r.platCost)}</td>`;
@@ -1848,15 +1810,7 @@ function extRender() {
   const p = extBuildParams();
   extUpdateHints(p);
 
-  // 手动售价优先；否则用目标净利率反推售价（挣钱口径）
-  const manualPrice = extGetVal('ext.sc.fixedPrice');
-  if (manualPrice > 0) {
-    p.sellPrice = manualPrice;
-  } else {
-    const targetMargin = (extGetVal('ext.sc.fixedMargin') || 3) / 100;
-    const priced = extCalcDouyin(p.discount, p.cpCost, p, targetMargin);
-    p.sellPrice = priced.sellPrice;
-  }
+  p.sellPrice = fuelSellPrice('ext', p);
 
   // 模块一始终显示
   extRenderModule1(p);
@@ -1914,6 +1868,7 @@ function initExternal() {
     if (!el) return;
     el.addEventListener('input', extRender);
   });
+  fuelBindCostInputs('ext', extRender);
   document.querySelectorAll('input[name="ext.channel"]').forEach(r => {
     r.addEventListener('change', extToggleChannel);
   });
@@ -2036,10 +1991,9 @@ function cpkBuildParams() {
     volume: extGetVal('cpk.volume'),
     fixed: 0,
     commission: extGetVal('cpk.sc.fixedComm'),
-    ad: 1,
+    ad: extGetVal('cpk.ad'),
     platform: 1,
     invoice: 6,
-    channelRate: 3,
     opsRate: extGetVal('cpk.opsRate'),
     serviceFeeRate: extGetVal('cpk.gaodeServiceRate') + extGetVal('cpk.providerServiceRate'),
     gaodeServiceRate: extGetVal('cpk.gaodeServiceRate'),
@@ -2049,119 +2003,13 @@ function cpkBuildParams() {
 }
 
 function cpkRenderModule1(params) {
-  const costEl = document.getElementById('cpk-cost-display');
-  const profitEl = document.getElementById('cpk-profit-display');
-  if (!costEl || !profitEl) return;
-
-  const combo = cpkComboTotals();
-  const D = combo.totalDiscount, C = combo.totalCost, qty = combo.totalQty, T = combo.totalThreshold;
-  if (qty === 0) {
-    costEl.innerHTML = '<span style="color:var(--muted)">请先选择组合</span>';
-    profitEl.innerHTML = '';
-    return;
-  }
-
-  const R = params.redeem / 100;
-  const NR = (params.nonRefundRate || 100) / 100;
-  const V = params.volume;
-  const redeemed = V * R;
-  const P = params.sellPrice;
-
-  const adCost = P * V * NR * (params.ad / 100);
-  const commCost = P * redeemed * NR * (params.commission / 100);
-  const platCost = P * redeemed * NR * (params.platform / 100);
-  const invCost = P * (params.invoice / 100) * V * NR;
-  const chanCost = P * (params.channelRate / 1000) * V * NR;
-  const opsCost = P * ((params.opsRate || 0) / 100) * V * NR;
-
-  costEl.innerHTML = [
-    `<div>高德成本 <b>¥${C.toFixed(2)}</b></div>`,
-    `<div>投流率 <b>${params.ad}%</b> → ¥${adCost.toFixed(2)}</div>`,
-    `<div>达人佣金率 <b>${params.commission}%</b> → ¥${commCost.toFixed(2)}</div>`,
-    `<div>平台佣金率 <b>${params.platform}%</b> → ¥${platCost.toFixed(2)}</div>`,
-    `<div>用户发票 <b>${params.invoice}%</b> → ¥${invCost.toFixed(2)}</div>`,
-    `<div>订单通道费 <b>${params.channelRate}‰</b> → ¥${chanCost.toFixed(2)}</div>`,
-    `<div>运营成本率 <b>${params.opsRate || 0}%</b> → ¥${opsCost.toFixed(2)}</div>`,
-  ].join('');
-
-  const couponProfit = (P - C) * V * NR;
-  const expiredProfit = P * V * (1 - R) * NR;
-  const orderProfit = (T - D) * (params.orderMargin / 100) * redeemed;
-  const gaodeSfR = (params.gaodeServiceRate || 0) / 100;
-  const providerSfR = (params.providerServiceRate || 0) / 100;
-  const gaodeServiceProfit = D * gaodeSfR * redeemed;
-  const providerServiceProfit = D * providerSfR * redeemed;
-  const serviceFeeProfit = gaodeServiceProfit + providerServiceProfit;
-  const settleProfit = couponProfit + expiredProfit + orderProfit + serviceFeeProfit - commCost - platCost - adCost - invCost - chanCost - opsCost - params.fixed;
-  const gmv = P * V * NR;
-  const settleMargin = gmv > 0 ? settleProfit / gmv : 0;
-  const mergedProfit = couponProfit + expiredProfit;
-
-  profitEl.innerHTML = [
-    `<div>售券利润（含过期）= 售券利润¥${fmtMoney(couponProfit)} + 过期利润¥${fmtMoney(expiredProfit)} = <b style="color:${mergedProfit >= 0 ? 'var(--green)' : 'var(--red)'}">¥${fmtMoney(mergedProfit)}</b></div>`,
-    `<div>订单利润 = (¥${T} − ¥${D}) × ${params.orderMargin}% × ${redeemed.toFixed(0)} = <b style="color:var(--green)">¥${fmtMoney(orderProfit)}</b></div>`,
-    `<div>高德抽成 = ¥${D} × ${(gaodeSfR * 100).toFixed(1)}% × ${redeemed.toFixed(0)} = <b style="color:var(--green)">¥${fmtMoney(gaodeServiceProfit)}</b></div>`,
-    `<div>服务商抽成 = ¥${D} × ${(providerSfR * 100).toFixed(1)}% × ${redeemed.toFixed(0)} = <b style="color:var(--green)">¥${fmtMoney(providerServiceProfit)}</b></div>`,
-    `<div>− 达人成本 <b style="color:var(--red)">¥${fmtMoney(commCost)}</b></div>`,
-    `<div>− 平台成本 <b style="color:var(--red)">¥${fmtMoney(platCost)}</b></div>`,
-    `<div>− 投流费用 <b style="color:var(--red)">¥${fmtMoney(adCost)}</b></div>`,
-    `<div>− 用户发票 <b style="color:var(--red)">¥${fmtMoney(invCost)}</b></div>`,
-    `<div>− 通道费 <b style="color:var(--red)">¥${fmtMoney(chanCost)}</b></div>`,
-    `<div>− 运营成本 <b style="color:var(--red)">¥${fmtMoney(opsCost)}</b></div>`,
-    `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);font-weight:700;font-size:13px">`,
-    `综合净利润 <b style="color:${settleProfit >= 0 ? 'var(--green)' : 'var(--red)'}">¥${fmtMoney(settleProfit)}</b> <span style="color:var(--muted);font-weight:400">综合净利率 ${(settleMargin * 100).toFixed(2)}%</span></div>`,
-  ].join('');
+  fuelRenderModule1('cpk', params, cpkComboTotals().totalQty,
+    extCalcDouyinDetail(params.discount, params.cpCost, params, params.sellPrice));
 }
 
 function cpkRenderResult(params) {
-  const grid = document.getElementById('cpk-result-grid');
-  if (!grid) return;
-  const combo = cpkComboTotals();
-  const D = combo.totalDiscount, C = combo.totalCost, qty = combo.totalQty, T = combo.totalThreshold;
-  if (qty === 0) {
-    grid.innerHTML = '<div style="color:var(--muted);font-size:12px;padding:16px;text-align:center">请先选择优惠券组合</div>';
-    return;
-  }
-  const P = params.sellPrice, V = params.volume;
-  const R = params.redeem / 100;
-  const NR = (params.nonRefundRate || 100) / 100;
-  const redeemed = V * R;
-  const gmv = P * V * NR;
-  const couponProfit = (P - C) * V * NR;
-  const expiredProfit = P * V * (1 - R) * NR;
-  const orderBase = T - D;
-  const orderComm = orderBase * (params.orderMargin / 100) * redeemed;
-  const sfR = (params.serviceFeeRate || 0) / 100;
-  const serviceFeeProfit = D * sfR * redeemed;
-  const darenCost = P * redeemed * NR * (params.commission / 100);
-  const adCost = P * V * NR * (params.ad / 100);
-  const platCost = P * redeemed * NR * (params.platform / 100);
-  const invoiceCost = P * (params.invoice / 100) * V * NR;
-  const channelFee = P * (params.channelRate / 1000) * V * NR;
-  const opsCost = P * ((params.opsRate || 0) / 100) * V * NR;
-  const settleProfit = couponProfit + expiredProfit + orderComm + serviceFeeProfit - darenCost - adCost - platCost - invoiceCost - channelFee - opsCost - params.fixed;
-  const settleMargin = gmv > 0 ? settleProfit / gmv : 0;
-  const mergedProfit = couponProfit + expiredProfit;
-
-  const cards = [
-    { label: 'GMV', value: `¥${fmtMoney(gmv)}`, sub: `¥${P.toFixed(2)} × ${V.toLocaleString()} × ${(NR * 100).toFixed(0)}% = ¥${fmtMoney(gmv)}`, cls: 'highlight' },
-    { label: '月销量', value: `${V.toLocaleString()}套`, sub: `优惠券数量${(V * qty).toLocaleString()}张（${V.toLocaleString()}套 × ${qty}张/套）`, cls: '' },
-    { label: '售券利润（含过期）', value: `¥${fmtMoney(mergedProfit)}`, sub: `售券利润¥${fmtMoney(couponProfit)} + 过期利润¥${fmtMoney(expiredProfit)} = ¥${fmtMoney(mergedProfit)}`, cls: mergedProfit >= 0 ? 'pos' : 'neg' },
-    { label: '核销订单佣金额', value: `¥${fmtMoney(orderComm)}`, sub: `(¥${T}−¥${D}) × ${params.orderMargin}% × ${redeemed.toFixed(0)} = ¥${fmtMoney(orderComm)}`, cls: 'pos' },
-    { label: '服务费利润', value: `¥${fmtMoney(serviceFeeProfit)}`, sub: `¥${D} × ${(sfR * 100).toFixed(1)}% × ${redeemed.toFixed(0)} = ¥${fmtMoney(serviceFeeProfit)}`, cls: serviceFeeProfit > 0 ? 'pos' : '' },
-    { label: '综合净利润', value: `¥${fmtMoney(settleProfit)}`, sub: `售券利润+过期利润+订单佣金+服务费−达人−投流−平台−发票−通道−运营−固定 = ¥${fmtMoney(settleProfit)}`, cls: settleProfit >= 0 ? 'pos' : 'neg' },
-    { label: '综合净利率', value: `${(settleMargin * 100).toFixed(2)}%`, sub: `综合净利润¥${fmtMoney(settleProfit)} / GMV¥${fmtMoney(gmv)} = ${(settleMargin * 100).toFixed(2)}%`, cls: settleMargin >= 0 ? 'pos' : 'neg' },
-    { label: '达人佣金额', value: `¥${fmtMoney(darenCost)}`, sub: `¥${P.toFixed(2)} × ${redeemed.toFixed(0)} × ${(NR*100).toFixed(0)}% × ${params.commission}% = ¥${fmtMoney(darenCost)}`, cls: darenCost > 0 ? 'warn' : '' },
-    { label: '投流费用', value: `¥${fmtMoney(adCost)}`, sub: `¥${P.toFixed(2)} × ${V.toLocaleString()} × ${(NR*100).toFixed(0)}% × ${params.ad}% = ¥${fmtMoney(adCost)}`, cls: adCost > 0 ? 'warn' : '' },
-    { label: '平台抽佣', value: `¥${fmtMoney(platCost)}`, sub: `¥${P.toFixed(2)} × ${redeemed.toFixed(0)} × ${(NR*100).toFixed(0)}% × ${params.platform}% = ¥${fmtMoney(platCost)}`, cls: platCost > 0 ? 'warn' : '' },
-  ];
-  grid.innerHTML = cards.map(c =>
-    `<div class="ext-rcard ${c.cls}">
-      <div class="rc-label">${c.label}</div>
-      <div class="rc-value">${c.value}</div>
-      <div class="rc-sub">${c.sub}</div>
-    </div>`
-  ).join('');
+  fuelRenderResult('cpk', params, cpkComboTotals().totalQty,
+    extCalcDouyinDetail(params.discount, params.cpCost, params, params.sellPrice));
 }
 
 function cpkRenderScenarioTables(params) {
@@ -2243,23 +2091,7 @@ function cpkRenderScenarioTables(params) {
 function cpkRender() {
   if (!cpkInited) return;
   const params = cpkBuildParams();
-  if (params.discount === 0) {
-    const costEl = document.getElementById('cpk-cost-display');
-    const profitEl = document.getElementById('cpk-profit-display');
-    if (costEl) costEl.innerHTML = '<span style="color:var(--muted)">请先选择组合</span>';
-    if (profitEl) profitEl.innerHTML = '';
-    const grid = document.getElementById('cpk-result-grid');
-    if (grid) grid.innerHTML = '<div style="color:var(--muted);font-size:12px;padding:16px;text-align:center">请先选择优惠券组合</div>';
-    return;
-  }
-  const manualPrice = extGetVal('cpk.sc.fixedPrice');
-  if (manualPrice > 0) {
-    params.sellPrice = manualPrice;
-  } else {
-    const targetMargin = (extGetVal('cpk.sc.fixedMargin') || 3) / 100;
-    const priced = extCalcDouyin(params.discount, params.cpCost, params, targetMargin);
-    params.sellPrice = priced.sellPrice;
-  }
+  params.sellPrice = fuelSellPrice('cpk', params);
   cpkRenderModule1(params);
   cpkRenderResult(params);
   cpkRenderScenarioTables(params);
@@ -2291,6 +2123,7 @@ function initCpk() {
     if (!el) return;
     el.addEventListener('input', cpkRender);
   });
+  fuelBindCostInputs('cpk', cpkRender);
   cpkRender();
 }
 
@@ -2798,90 +2631,19 @@ function saveScenario() {
   const time = new Date().toLocaleString('zh-CN');
   const activeTab = document.querySelector('.tab.active').dataset.tab;
 
-  if (activeTab === 'external') {
-    // 从EXT模块捕获加油抖音的真实数据
-    const combo = extComboTotals();
-    const D = combo.totalDiscount, C = combo.totalCost, qty = combo.totalQty, T = combo.totalThreshold;
-    if (qty === 0) { alert('请先选择优惠券组合'); return; }
-    const params = extBuildParams();
-    // 计算真实售价（与extRender逻辑一致：手动售价优先，否则用目标利润率反推）
-    const manualPrice = extGetVal('ext.sc.fixedPrice');
-    if (manualPrice > 0) {
-      params.sellPrice = manualPrice;
-    } else {
-      const targetMargin = (extGetVal('ext.sc.fixedMargin') || 3) / 100;
-      const priced = extCalcDouyin(params.discount, params.cpCost, params, targetMargin);
-      params.sellPrice = priced.sellPrice;
-    }
-    const P = params.sellPrice, V = params.volume;
-    const R = params.redeem / 100;
-    const NR = (params.nonRefundRate || 100) / 100;
-    const redeemed = V * R;
-    const expired = V * (1 - R);
-    const gmv = P * V * NR;
-    const couponProfit = (P - C) * V * NR;
-    const expiredProfit = P * V * (1 - R) * NR;
-    const orderBase = T - D;
-    const orderComm = orderBase * (params.orderMargin / 100) * redeemed;
-    const sfR = (params.serviceFeeRate || 0) / 100;
-    const serviceFeeProfit = D * sfR * redeemed;
-    const darenCost = P * redeemed * NR * (params.commission / 100);
-    const adCost = P * V * NR * (params.ad / 100);
-    const platCost = P * redeemed * NR * (params.platform / 100);
-    const invoiceCost = P * (params.invoice / 100) * V * NR;
-    const channelFee = P * (params.channelRate / 1000) * V * NR;
-    const opsCost = P * ((params.opsRate || 0) / 100) * V * NR;
-    const settleProfit = couponProfit + expiredProfit + orderComm + serviceFeeProfit - darenCost - adCost - platCost - invoiceCost - channelFee - opsCost - params.fixed;
-    const totalRevenue = gmv + orderComm;
-    scenarios.push({
-      name, time, type: 'ext',
-      extData: { gmv, totalRevenue, couponProfit, expiredProfit, orderComm, serviceFeeProfit,
-        darenCost, adCost, platCost, invoiceCost, channelFee, opsCost, fixed: params.fixed,
-        settleProfit, netProfit: settleProfit,
-        settleMargin: gmv > 0 ? settleProfit / gmv : 0 }
-    });
+  if (activeTab === 'external' || activeTab === 'gas') {
+    if (activeTab === 'external' && extGetChannel() === 'agent') { alert('请切换至抖音自运营后保存加油场景'); return; }
+    const isPack = activeTab === 'gas';
+    const { totalQty } = isPack ? cpkComboTotals() : extComboTotals();
+    if (!totalQty) { alert('请先选择优惠券组合'); return; }
+    const params = isPack ? cpkBuildParams() : extBuildParams();
+    params.sellPrice = fuelSellPrice(isPack ? 'cpk' : 'ext', params);
+    const detail = extCalcDouyinDetail(params.discount, params.cpCost, params, params.sellPrice);
+    scenarios.push({ name, time, type: 'ext', source: activeTab,
+      extData: { ...detail, couponCount: detail.volume * totalQty, profitVersion: FUEL_PROFIT_VERSION } });
   } else if (activeTab === 'charge') {
     const c = computeCharge();
     scenarios.push({ name, time, type: 'charge', charge: c });
-  } else if (activeTab === 'gas') {
-    const combo = cpkComboTotals();
-    const D = combo.totalDiscount, C = combo.totalCost, qty = combo.totalQty, T = combo.totalThreshold;
-    if (qty === 0) { alert('请先选择优惠券组合'); return; }
-    const params = cpkBuildParams();
-    const manualPrice = extGetVal('cpk.sc.fixedPrice');
-    if (manualPrice > 0) {
-      params.sellPrice = manualPrice;
-    } else {
-      const targetMargin = (extGetVal('cpk.sc.fixedMargin') || 3) / 100;
-      const priced = extCalcDouyin(params.discount, params.cpCost, params, targetMargin);
-      params.sellPrice = priced.sellPrice;
-    }
-    const P = params.sellPrice, V = params.volume;
-    const R = params.redeem / 100;
-    const NR = (params.nonRefundRate || 100) / 100;
-    const redeemed = V * R;
-    const gmv = P * V * NR;
-    const couponProfit = (P - C) * V * NR;
-    const expiredProfit = P * V * (1 - R) * NR;
-    const orderBase = T - D;
-    const orderComm = orderBase * (params.orderMargin / 100) * redeemed;
-    const sfR = (params.serviceFeeRate || 0) / 100;
-    const serviceFeeProfit = D * sfR * redeemed;
-    const darenCost = P * redeemed * NR * (params.commission / 100);
-    const adCost = P * V * NR * (params.ad / 100);
-    const platCost = P * redeemed * NR * (params.platform / 100);
-    const invoiceCost = P * (params.invoice / 100) * V * NR;
-    const channelFee = P * (params.channelRate / 1000) * V * NR;
-    const opsCost = P * ((params.opsRate || 0) / 100) * V * NR;
-    const settleProfit = couponProfit + expiredProfit + orderComm + serviceFeeProfit - darenCost - adCost - platCost - invoiceCost - channelFee - opsCost - params.fixed;
-    const totalRevenue = gmv + orderComm;
-    scenarios.push({
-      name, time, type: 'ext',
-      extData: { gmv, totalRevenue, couponProfit, expiredProfit, orderComm, serviceFeeProfit,
-        darenCost, adCost, platCost, invoiceCost, channelFee, opsCost, fixed: params.fixed,
-        settleProfit, netProfit: settleProfit,
-        settleMargin: gmv > 0 ? settleProfit / gmv : 0 }
-    });
   } else {
     alert('请在「加油抖音」「充电抖音」或「加油券包」tab中保存场景');
     return;
@@ -2895,152 +2657,96 @@ function saveScenario() {
 
 function renderCargo() {
   const emptyMsg = '<div class="empty" style="padding:24px;text-align:center;color:var(--muted)">暂无场景，请在对应业务tab中调整参数后点击"保存当前场景"</div>';
-  const extScenarios = scenarios.filter(s => s.type === 'ext' && s.extData);
+  const allFuelScenarios = scenarios.filter(s => s.type === 'ext' && s.extData);
+  const extScenarios = allFuelScenarios.filter(s => s.extData.profitVersion === FUEL_PROFIT_VERSION);
   const chgScenarios = scenarios.filter(s => s.type === 'charge');
-
-  // 实时计算当前参数下的损益（与加油抖音tab的extRenderResult保持一致）
-  const rtCombo = extComboTotals();
-  const rtParams = extBuildParams();
-  let rtGmv = 0, rtCouponProfit = 0, rtExpiredProfit = 0, rtOrderComm = 0;
-  let rtServiceFeeProfit = 0, rtDarenCost = 0, rtAdCost = 0, rtPlatCost = 0;
-  let rtSettleProfit = 0, rtSettleMargin = 0;
-  if (rtCombo.totalQty > 0) {
-    const P = rtParams.sellPrice, V = rtParams.volume;
-    const R = rtParams.redeem / 100, NR = (rtParams.nonRefundRate || 100) / 100;
-    const redeemed = V * R;
-    const D = rtCombo.totalDiscount, C = rtCombo.totalCost, T = rtCombo.totalThreshold;
-    rtGmv = P * V * NR;
-    rtCouponProfit = (P - C) * V * NR;
-    rtExpiredProfit = P * V * (1 - R) * NR;
-    rtOrderComm = (T - D) * (rtParams.orderMargin / 100) * redeemed;
-    const sfR = (rtParams.serviceFeeRate || 0) / 100;
-    rtServiceFeeProfit = D * sfR * redeemed;
-    rtDarenCost = P * redeemed * NR * (rtParams.commission / 100);
-    rtAdCost = P * V * NR * (rtParams.ad / 100);
-    rtPlatCost = P * redeemed * NR * (rtParams.platform / 100);
-    const rtInvoiceCost = P * (rtParams.invoice / 100) * V * NR;
-    const rtChannelFee = P * (rtParams.channelRate / 1000) * V * NR;
-    const rtOpsCost = P * ((rtParams.opsRate || 0) / 100) * V * NR;
-    rtSettleProfit = rtCouponProfit + rtExpiredProfit + rtOrderComm + rtServiceFeeProfit - rtDarenCost - rtAdCost - rtPlatCost - rtInvoiceCost - rtChannelFee - rtOpsCost - rtParams.fixed;
-    rtSettleMargin = rtGmv > 0 ? rtSettleProfit / rtGmv : 0;
-  }
-  const rtCompMargin = rtGmv > 0 ? rtSettleProfit / rtGmv : 0;
+  const totals = { gmv: 0, volume: 0, couponCount: 0, couponProfit: 0, orderComm: 0,
+    serviceFeeProfit: 0, totalProfit: 0, darenCost: 0, adCost: 0, platCost: 0 };
+  extScenarios.forEach(({ extData }) => {
+    Object.keys(totals).forEach(key => { totals[key] += extData[key]; });
+  });
+  totals.netMargin = totals.gmv > 0 ? totals.totalProfit / totals.gmv : 0;
 
   /* ---- 商品数据汇总版（仅加油） ---- */
   const sumEl = document.getElementById('cargo-summary-table');
-  if (extScenarios.length === 0) {
-    sumEl.innerHTML = '<div class="empty" style="padding:24px;text-align:center;color:var(--muted)">暂无加油场景</div>';
+  if (allFuelScenarios.length === 0) {
+    sumEl.innerHTML = '<tbody><tr><td>暂无加油场景</td></tr></tbody>';
   } else {
-    let tGasRev = 0, tGasNet = 0;
-    let rows = extScenarios.map(s => {
+    const signed = (value, display) => `<td style="text-align:right;color:${value >= 0 ? 'var(--green)' : 'var(--red)'}">${display}</td>`;
+    const rows = allFuelScenarios.map(s => {
       const d = s.extData;
-      const gasRev = d.gmv;
-      const gasNet = d.settleProfit;  // 综合净利润 = settleProfit (已含过期利润)
-      const compMargin = gasRev > 0 ? gasNet / gasRev : 0;  // 综合净利率
-      tGasRev += gasRev; tGasNet += gasNet;
+      const current = d.profitVersion === FUEL_PROFIT_VERSION;
       const origIdx = scenarios.indexOf(s);
       return `<tr>
-        <td>${s.name}</td>
-        <td style="text-align:right">${fmt(gasRev)}</td>
-        <td style="text-align:right;color:${gasNet >= 0 ? 'var(--green)' : 'var(--red)'}">${fmt(gasNet)}</td>
-        <td style="text-align:right;color:${compMargin >= 0 ? 'var(--green)' : 'var(--red)'}">${fmtPct(compMargin)}</td>
+        <td>${s.name}${current ? '' : ' <span style="color:var(--muted)">（旧口径，不计入合计）</span>'}</td>
+        <td style="text-align:right">${fmt(d.gmv)}</td>
+        ${current ? signed(d.totalProfit, fmt(d.totalProfit)) + signed(d.netMargin, fmtPct(d.netMargin)) : '<td colspan="2" style="text-align:right;color:var(--muted)">按新口径重新保存后可汇总</td>'}
         <td style="text-align:center"><button class="del" onclick="scenarios.splice(${origIdx},1);persistScenarios();renderCargo()">×</button></td>
       </tr>`;
     }).join('');
-    const tCompMargin = tGasRev > 0 ? tGasNet / tGasRev : 0;
     sumEl.innerHTML = `<thead><tr>
       <th>场景</th>
       <th style="text-align:right">月GMV收入</th>
-      <th style="text-align:right">综合净利润（含过期收入）</th>
+      <th style="text-align:right">总利润</th>
       <th style="text-align:right">综合净利率</th>
       <th style="text-align:center">操作</th>
     </tr></thead><tbody>${rows}
-    <tr style="font-weight:700;border-top:2px solid var(--border);background:#f8fafc">
-      <td>合计/均值</td>
-      <td style="text-align:right">${fmt(tGasRev)}</td>
-      <td style="text-align:right;color:${tGasNet >= 0 ? 'var(--green)' : 'var(--red)'}">${fmt(tGasNet)}</td>
-      <td style="text-align:right;color:${tCompMargin >= 0 ? 'var(--green)' : 'var(--red)'}">${fmtPct(tCompMargin)}</td>
+    ${extScenarios.length ? `<tr style="font-weight:700;border-top:2px solid var(--border);background:#f8fafc">
+      <td>新口径合计</td>
+      <td style="text-align:right">${fmt(totals.gmv)}</td>
+      ${signed(totals.totalProfit, fmt(totals.totalProfit))}
+      ${signed(totals.netMargin, fmtPct(totals.netMargin))}
       <td></td>
-    </tr></tbody>`;
+    </tr>` : ''}</tbody>`;
   }
 
   /* ---- 优惠券售卖结果汇总呈现 ---- */
   const resultGrid = document.getElementById('cargo-result-grid');
   if (extScenarios.length === 0) {
-    resultGrid.innerHTML = '<div class="empty" style="padding:20px;text-align:center;color:var(--muted)">暂无加油场景</div>';
+    resultGrid.innerHTML = '<div class="empty" style="padding:20px;text-align:center;color:var(--muted)">暂无新口径加油场景，请保存当前场景后查看汇总</div>';
   } else {
-    let tGmv = 0, tVolume = 0, tCouponProfit = 0, tExpiredProfit = 0, tOrderComm = 0;
-    let tServiceFeeProfit = 0, tSettleProfit = 0, tNetProfit = 0;
-    let tDarenCost = 0, tAdCost = 0, tPlatCost = 0;
-    extScenarios.forEach(s => {
-      const d = s.extData;
-      tGmv += d.gmv; tCouponProfit += d.couponProfit; tExpiredProfit += d.expiredProfit;
-      tOrderComm += d.orderComm; tServiceFeeProfit += d.serviceFeeProfit;
-      tSettleProfit += d.settleProfit; tNetProfit += d.netProfit;
-      tDarenCost += d.darenCost; tAdCost += d.adCost; tPlatCost += d.platCost;
-      tVolume += 0; // volume未存入extData，暂不可用
-    });
-    // 重新算volume：从extData没有直接存volume，从gmv/settleMargin反推不可靠，用汇总GMV/均价近似
-    const settleMargin = tGmv > 0 ? tSettleProfit / tGmv : 0;
-    const tMergedProfit = tCouponProfit + tExpiredProfit;
-    const cards = [
-      { label: 'GMV', value: `¥${fmtMoney(tGmv)}`, sub: `所有场景合计`, cls: 'highlight' },
-      { label: '售券利润（含过期）', value: `¥${fmtMoney(tMergedProfit)}`, sub: `售券利润¥${fmtMoney(tCouponProfit)} + 过期利润¥${fmtMoney(tExpiredProfit)} = ¥${fmtMoney(tMergedProfit)}`, cls: tMergedProfit >= 0 ? 'pos' : 'neg' },
-      { label: '核销订单佣金额', value: `¥${fmtMoney(tOrderComm)}`, sub: '优惠后金额×佣金率×核销量', cls: 'pos' },
-      { label: '服务费利润', value: `¥${fmtMoney(tServiceFeeProfit)}`, sub: '优惠金额×16%×核销量', cls: tServiceFeeProfit > 0 ? 'pos' : '' },
-      { label: '综合净利润', value: `¥${fmtMoney(tSettleProfit)}`, sub: `售券利润+过期利润+订单佣金+服务费−达人−投流−平台−发票−通道−运营−固定 = ¥${fmtMoney(tSettleProfit)}`, cls: tSettleProfit >= 0 ? 'pos' : 'neg' },
-      { label: '综合净利率', value: `${(settleMargin * 100).toFixed(2)}%`, sub: `综合净利润¥${fmtMoney(tSettleProfit)} / GMV¥${fmtMoney(tGmv)}`, cls: settleMargin >= 0 ? 'pos' : 'neg' },
-      { label: '达人佣金额', value: `¥${fmtMoney(tDarenCost)}`, sub: '剔除退款后的售券GMV', cls: tDarenCost > 0 ? 'warn' : '' },
-      { label: '投流费用', value: `¥${fmtMoney(tAdCost)}`, sub: 'GMV×投流率', cls: tAdCost > 0 ? 'warn' : '' },
-      { label: '平台抽佣', value: `¥${fmtMoney(tPlatCost)}`, sub: '剔除退款后的售券GMV', cls: tPlatCost > 0 ? 'warn' : '' },
-    ];
-    resultGrid.innerHTML = cards.map(c =>
-      `<div class="ext-rcard ${c.cls}">
-        <div class="rc-label">${c.label}</div>
-        <div class="rc-value">${c.value}</div>
-        <div class="rc-sub">${c.sub}</div>
-      </div>`
-    ).join('');
+    fuelRenderCards(resultGrid, totals);
   }
 
   /* ---- 模块一：加油（仅展示 type=ext 的场景） ---- */
   const gasCardsEl = document.getElementById('cargo-gas-cards');
   if (extScenarios.length === 0) {
-    gasCardsEl.innerHTML = '<div class="empty" style="padding:20px;text-align:center;color:var(--muted)">暂无加油场景</div>';
+    gasCardsEl.innerHTML = '<div class="empty" style="padding:20px;text-align:center;color:var(--muted)">暂无新口径加油场景</div>';
     ['cmp-gas-profit','cmp-gas-margin'].forEach(id => { if (charts[id]) { charts[id].destroy(); charts[id] = null; } });
   } else {
-    gasCardsEl.innerHTML = extScenarios.map((s, idx) => {
+    gasCardsEl.innerHTML = extScenarios.map(s => {
       const i = scenarios.indexOf(s);
       const d = s.extData;
+      const row = (label, value, extraClass = '') => `<div class="sc-row"><span class="k">${label}</span><span class="v ${extraClass}">${value}</span></div>`;
       return `<div class="compare-card">
         <button class="del" onclick="scenarios.splice(${i},1);persistScenarios();renderCargo()">×</button>
         <div class="sc-name">${s.name} <span style="color:var(--muted);font-size:11px;font-weight:400">${s.time}</span></div>
-        <div class="sc-row"><span class="k">GMV</span><span class="v">${fmt(d.gmv)}</span></div>
-        <div class="sc-row"><span class="k">总收入</span><span class="v">${fmt(d.totalRevenue)}</span></div>
-        <div class="sc-row"><span class="k">售券利润（含过期）</span><span class="v ${cls(d.couponProfit)}">${fmt(d.couponProfit + d.expiredProfit)}</span></div>
-        <div class="sc-row"><span class="k">订单佣金</span><span class="v ${cls(d.orderComm)}">${fmt(d.orderComm)}</span></div>
-        <div class="sc-row"><span class="k">服务费利润</span><span class="v ${cls(d.serviceFeeProfit)}">${fmt(d.serviceFeeProfit)}</span></div>
-        <div class="sc-row"><span class="k">达人佣金</span><span class="v" style="color:var(--red)">−${fmt(d.darenCost)}</span></div>
-        <div class="sc-row"><span class="k">投流费</span><span class="v" style="color:var(--red)">−${fmt(d.adCost)}</span></div>
-        <div class="sc-row"><span class="k">平台费</span><span class="v" style="color:var(--red)">−${fmt(d.platCost)}</span></div>
-        <div class="sc-row"><span class="k">发票</span><span class="v" style="color:var(--red)">−${fmt(d.invoiceCost)}</span></div>
-        <div class="sc-row"><span class="k">通道费</span><span class="v" style="color:var(--red)">−${fmt(d.channelFee)}</span></div>
-        <div class="sc-row"><span class="k">运营成本</span><span class="v" style="color:var(--red)">−${fmt(d.opsCost)}</span></div>
-        <div class="sc-row"><span class="k">固定成本</span><span class="v" style="color:var(--red)">−${fmt(d.fixed)}</span></div>
+        ${row('GMV', fmt(d.gmv))}
+        ${row('总收入', fmt(d.totalRevenue))}
+        ${row('售券利润（含过期）', fmt(d.couponProfit), cls(d.couponProfit))}
+        ${row('订单佣金利润', fmt(d.orderComm), cls(d.orderComm))}
+        ${row('服务费利润', fmt(d.serviceFeeProfit), cls(d.serviceFeeProfit))}
+        ${s.source === 'gas' ? row('高德抽成 / 服务商抽成', `${fmt(d.gaodeServiceProfit)} / ${fmt(d.providerServiceProfit)}`) : ''}
+        ${row('核销券成本（已扣除）', fmt(d.gaodeTotal))}
+        ${row('达人佣金（已扣除）', fmt(d.darenCost))}
+        ${row('投流费（已扣除）', fmt(d.adCost))}
+        ${row('平台费（已扣除）', fmt(d.platCost))}
+        ${row('发票（已扣除）', fmt(d.invoiceCost))}
+        ${row('运营成本（仅展示）', fmt(d.opsCost))}
         <div class="sc-row" style="border-top:1px solid var(--border);margin-top:6px;padding-top:8px">
-          <span class="k"><b>综合净利润</b></span>
-          <span class="v ${cls(d.settleProfit)}" style="font-size:15px">${fmt(d.settleProfit)}</span>
+          <span class="k"><b>总利润</b></span>
+          <span class="v ${cls(d.totalProfit)}" style="font-size:15px">${fmt(d.totalProfit)}</span>
         </div>
-        <div class="sc-row"><span class="k">综合净利率</span><span class="v ${cls(d.settleProfit)}">${d.gmv > 0 ? fmtPct(d.settleProfit / d.gmv) : '—'}</span></div>
+        ${row('综合净利率', fmtPct(d.netMargin), cls(d.netMargin))}
       </div>`;
     }).join('');
     const labels = extScenarios.map(s => s.name);
     makeBar('cmp-gas-profit', labels, [
-      { label: '综合净利润', data: extScenarios.map(s => s.extData.settleProfit), backgroundColor: CHART_COLORS.blue + '88', borderRadius: 6 },
-    ], '净利润(元)');
+      { label: '总利润', data: extScenarios.map(s => s.extData.totalProfit), backgroundColor: CHART_COLORS.blue + '88', borderRadius: 6 },
+    ], '总利润(元)');
     makeBar('cmp-gas-margin', labels, [
-      { label: '综合净利率', data: extScenarios.map(s => (s.extData.settleProfit / s.extData.gmv * 100) || 0), backgroundColor: CHART_COLORS.orange + 'cc', borderRadius: 6 },
-    ], '净利率(%)');
+      { label: '综合净利率', data: extScenarios.map(s => s.extData.netMargin * 100), backgroundColor: CHART_COLORS.orange + 'cc', borderRadius: 6 },
+    ], '综合净利率(%)');
   }
 
   /* ---- 模块二：充电（仅展示 type=charge 的场景） ---- */
