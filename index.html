@@ -823,10 +823,6 @@
               <input type="number" class="num-input pct" id="cpk.volume" value="5400" min="0" step="100" autocomplete="off">
             </div>
             <div class="field with-suffix" data-suffix="%">
-              <label>运营成本率</label>
-              <input type="number" class="num-input pct" id="cpk.opsRate" value="0" min="0" max="100" step="0.1" autocomplete="off">
-            </div>
-            <div class="field with-suffix" data-suffix="%">
               <label>高德抽成率</label>
               <input type="number" class="num-input pct" id="cpk.gaodeServiceRate" value="8" min="0" max="100" step="0.5" autocomplete="off">
             </div>
@@ -1093,10 +1089,6 @@
               <input type="number" class="num-input pct" id="ext.volume" value="5400" min="0" step="100" autocomplete="off">
             </div>
             <div class="field with-suffix" data-suffix="%">
-              <label>运营成本率</label>
-              <input type="number" class="num-input pct" id="ext.opsRate" value="0" min="0" max="100" step="0.1" autocomplete="off">
-            </div>
-            <div class="field with-suffix" data-suffix="%">
               <label>服务费比例</label>
               <input type="number" class="num-input pct" id="ext.serviceFeeRate" value="16" min="0" max="100" step="0.5" autocomplete="off">
             </div>
@@ -1256,6 +1248,10 @@ function extSetVal(id, v) { const el = document.getElementById(id); if (el) el.v
 /* 加油统一损益口径：所有收入与计入的费用按未退款销量计算。 */
 const FUEL_PROFIT_VERSION = 2;
 
+function fuelMarginText(ratio) {
+  return Number.isFinite(ratio) ? `${(ratio * 100).toFixed(1)}%` : '—';
+}
+
 function fuelProfitFactors(discount, gaodeCost, params) {
   const R = params.redeem / 100;
   return {
@@ -1286,14 +1282,13 @@ function extCalcDouyinDetail(discount, gaodeCost, params, sellPrice) {
   const platCost = gmv * params.platform / 100;
   const invoiceCost = gmv * params.invoice / 100;
   const adCost = gmv * params.ad / 100;
-  const opsCost = gmv * params.opsRate / 100;
   const totalFees = darenCost + platCost + invoiceCost + adCost;
   const couponProfit = eligible * (sellPrice - f.gaodePerSale - sellPrice * f.feeRate);
   const orderComm = eligible * f.orderPerSale;
   const serviceFeeProfit = eligible * f.servicePerSale;
   const totalProfit = couponProfit + orderComm + serviceFeeProfit;
   return {
-    gmv, volume: params.volume, gaodeTotal, darenCost, platCost, invoiceCost, adCost, opsCost,
+    gmv, volume: params.volume, gaodeTotal, darenCost, platCost, invoiceCost, adCost,
     totalFees, couponProfit, orderComm, serviceFeeProfit, totalProfit,
     totalRevenue: gmv + orderComm + serviceFeeProfit,
     netMargin: gmv > 0 ? totalProfit / gmv : 0,
@@ -1394,7 +1389,6 @@ function extBuildParams() {
     ad: extGetVal('ext.ad'),
     platform: 1,
     invoice: 6,
-    opsRate: extGetVal('ext.opsRate'),
     serviceFeeRate: extGetVal('ext.serviceFeeRate'),
     sellPrice: 0,
     // 授权代理商
@@ -1435,7 +1429,6 @@ function fuelRenderModule1(prefix, p, qty, d) {
   costEl.innerHTML = [
     `<div>高德成本 <b>¥${p.cpCost.toFixed(2)}</b> / 套 · 核销券成本 ${money(d.gaodeTotal)}</div>`,
     ...breakdown.map(([name, rate, value]) => `<div>${name} <b>${rate}%</b> → ${money(value)}</div>`),
-    `<div>运营成本率 <b>${p.opsRate}%</b> → ${money(d.opsCost)}（仅展示）</div>`,
   ].join('');
   const expr = fuelResultExpressions(p);
   const color = n => n >= 0 ? 'var(--green)' : 'var(--red)';
@@ -1446,15 +1439,14 @@ function fuelRenderModule1(prefix, p, qty, d) {
     ...(prefix === 'cpk' ? [line('高德抽成', 'gaodeServiceProfit'), line('服务商抽成', 'providerServiceProfit')] : []),
     `<div style="color:var(--muted);margin-top:6px">已在售券利润中扣除：核销券成本 ${money(d.gaodeTotal)}</div>`,
     ...breakdown.map(([name, , value]) => `<div>${name} <b>${money(value)}</b>（已扣除）</div>`),
-    `<div>运营成本 <b>${money(d.opsCost)}</b>（仅展示，不计入总利润）</div>`,
-    `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)"><b>总利润 <span style="color:${color(d.totalProfit)}">${money(d.totalProfit)}</span></b> · 综合净利率 ${(d.netMargin * 100).toFixed(2)}%</div>`,
+    `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border)"><b>总利润 <span style="color:${color(d.totalProfit)}">${money(d.totalProfit)}</span></b> · 综合净利率 ${fuelMarginText(d.netMargin)}</div>`,
   ].join('');
 }
 
 function fuelRenderCards(grid, d, p) {
   const money = n => `¥${fmtMoney(n)}`;
   const expr = p ? fuelResultExpressions(p) : null;
-  const ratio = `${(d.netMargin * 100).toFixed(2)}%`;
+  const ratio = fuelMarginText(d.netMargin);
   const card = (label, key, fallback) => ({ label, value: money(d[key]),
     sub: `${expr ? `${expr[key]} = ${money(d[key])}` : fallback}`,
     cls: d[key] >= 0 ? 'pos' : 'neg' });
@@ -1466,7 +1458,7 @@ function fuelRenderCards(grid, d, p) {
     { ...card('服务费利润', 'serviceFeeProfit', `各场景服务费利润合计 · ${FUEL_FORMULAS.serviceFeeProfit}`),
       ...(p?.gaodeServiceRate != null ? { sub: `${expr.serviceFeeProfit} = ${money(d.serviceFeeProfit)}（高德 ${money(d.gaodeServiceProfit)} + 服务商 ${money(d.providerServiceProfit)}）` } : {}) },
     card('总利润', 'totalProfit', `售券利润 ${money(d.couponProfit)} + 订单佣金利润 ${money(d.orderComm)} + 服务费利润 ${money(d.serviceFeeProfit)} = ${money(d.totalProfit)}`),
-    { label: '综合净利率', value: ratio, sub: `总利润 ${money(d.totalProfit)} ÷ GMV ${money(d.gmv)} = ${d.gmv > 0 ? ratio : '0.00%（GMV 为 0）'}`, cls: d.netMargin >= 0 ? 'pos' : 'neg' },
+    { label: '综合净利率', value: ratio, sub: `总利润 ${money(d.totalProfit)} ÷ GMV ${money(d.gmv)} = ${d.gmv > 0 ? ratio : `${ratio}（GMV 为 0）`}`, cls: d.netMargin >= 0 ? 'pos' : 'neg' },
     ...[['达人佣金额', 'darenCost', p?.commission], ['投流费用', 'adCost', p?.ad], ['平台抽佣', 'platCost', p?.platform]].map(([label, key, rate]) => ({
       label, value: money(d[key]), sub: p ? `GMV ${money(d.gmv)} × ${rate}% = ${money(d[key])}` : '各场景按各自费率计算后合计', cls: d[key] > 0 ? 'warn' : '',
     })),
@@ -1719,7 +1711,7 @@ function extBuildScenarioTable(rows, headerLabel, showProfitComm) {
     html += `<td>¥${fmtMoney(r.adCost)}</td>`;
     html += `<td>¥${fmtMoney(r.totalFees)}</td>`;
     html += `<td>¥${fmtMoney(r.totalRevenue)}</td>`;
-    html += `<td class="${nmCls}">${(nm * 100).toFixed(2)}%</td>`;
+    html += `<td class="${nmCls}">${fuelMarginText(nm)}</td>`;
     html += '</tr>';
   });
   html += '</tbody></table></div>';
@@ -1859,7 +1851,7 @@ function initExternal() {
   });
 
   const ids = [
-    'ext.redeem','ext.nonRefundRate','ext.orderMargin','ext.volume','ext.opsRate','ext.serviceFeeRate',
+    'ext.redeem','ext.nonRefundRate','ext.orderMargin','ext.volume','ext.serviceFeeRate',
     'ext.sc.fixedComm','ext.sc.fixedMargin','ext.sc.fixedPrice',
     'ext.ag.buyRate','ext.ag.ad'
   ];
@@ -1994,7 +1986,6 @@ function cpkBuildParams() {
     ad: extGetVal('cpk.ad'),
     platform: 1,
     invoice: 6,
-    opsRate: extGetVal('cpk.opsRate'),
     serviceFeeRate: extGetVal('cpk.gaodeServiceRate') + extGetVal('cpk.providerServiceRate'),
     gaodeServiceRate: extGetVal('cpk.gaodeServiceRate'),
     providerServiceRate: extGetVal('cpk.providerServiceRate'),
@@ -2114,7 +2105,7 @@ function initCpk() {
   });
 
   const ids = [
-    'cpk.redeem','cpk.nonRefundRate','cpk.orderMargin','cpk.volume','cpk.opsRate',
+    'cpk.redeem','cpk.nonRefundRate','cpk.orderMargin','cpk.volume',
     'cpk.gaodeServiceRate','cpk.providerServiceRate',
     'cpk.sc.fixedComm','cpk.sc.fixedMargin','cpk.sc.fixedPrice'
   ];
@@ -2525,16 +2516,19 @@ function makeLine(canvasId, labels, datasets, yLabel) {
     }
   });
 }
-function makeBar(canvasId, labels, datasets, yLabel) {
+function makeBar(canvasId, labels, datasets, yLabel, formatValue) {
   if (charts[canvasId]) charts[canvasId].destroy();
   charts[canvasId] = new Chart(document.getElementById(canvasId), {
     type: 'bar',
     data: { labels, datasets },
     options: {
       responsive: true, maintainAspectRatio: true,
-      plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 14, usePointStyle: true, pointStyle: 'rect' } } },
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 14, usePointStyle: true, pointStyle: 'rect' } },
+        ...(formatValue ? { tooltip: { callbacks: { label: ({ dataset, parsed }) => `${dataset.label}: ${formatValue(parsed.y)}` } } } : {}),
+      },
       scales: {
-        y: { title: { display: true, text: yLabel, font: { size: 11 } }, grid: { color: '#e2e8f0' }, ticks: { font: { size: 10 } } },
+        y: { title: { display: true, text: yLabel, font: { size: 11 } }, grid: { color: '#e2e8f0' }, ticks: { font: { size: 10 }, ...(formatValue ? { callback: formatValue } : {}) } },
         x: { grid: { display: false }, ticks: { font: { size: 10 } } }
       },
       animation: { duration: 600 }
@@ -2680,7 +2674,7 @@ function renderCargo() {
       return `<tr>
         <td>${s.name}${current ? '' : ' <span style="color:var(--muted)">（旧口径，不计入合计）</span>'}</td>
         <td style="text-align:right">${fmt(d.gmv)}</td>
-        ${current ? signed(d.totalProfit, fmt(d.totalProfit)) + signed(d.netMargin, fmtPct(d.netMargin)) : '<td colspan="2" style="text-align:right;color:var(--muted)">按新口径重新保存后可汇总</td>'}
+        ${current ? signed(d.totalProfit, fmt(d.totalProfit)) + signed(d.netMargin, fuelMarginText(d.netMargin)) : '<td colspan="2" style="text-align:right;color:var(--muted)">按新口径重新保存后可汇总</td>'}
         <td style="text-align:center"><button class="del" onclick="scenarios.splice(${origIdx},1);persistScenarios();renderCargo()">×</button></td>
       </tr>`;
     }).join('');
@@ -2695,7 +2689,7 @@ function renderCargo() {
       <td>新口径合计</td>
       <td style="text-align:right">${fmt(totals.gmv)}</td>
       ${signed(totals.totalProfit, fmt(totals.totalProfit))}
-      ${signed(totals.netMargin, fmtPct(totals.netMargin))}
+      ${signed(totals.netMargin, fuelMarginText(totals.netMargin))}
       <td></td>
     </tr>` : ''}</tbody>`;
   }
@@ -2732,12 +2726,11 @@ function renderCargo() {
         ${row('投流费（已扣除）', fmt(d.adCost))}
         ${row('平台费（已扣除）', fmt(d.platCost))}
         ${row('发票（已扣除）', fmt(d.invoiceCost))}
-        ${row('运营成本（仅展示）', fmt(d.opsCost))}
         <div class="sc-row" style="border-top:1px solid var(--border);margin-top:6px;padding-top:8px">
           <span class="k"><b>总利润</b></span>
           <span class="v ${cls(d.totalProfit)}" style="font-size:15px">${fmt(d.totalProfit)}</span>
         </div>
-        ${row('综合净利率', fmtPct(d.netMargin), cls(d.netMargin))}
+        ${row('综合净利率', fuelMarginText(d.netMargin), cls(d.netMargin))}
       </div>`;
     }).join('');
     const labels = extScenarios.map(s => s.name);
@@ -2746,7 +2739,7 @@ function renderCargo() {
     ], '总利润(元)');
     makeBar('cmp-gas-margin', labels, [
       { label: '综合净利率', data: extScenarios.map(s => s.extData.netMargin * 100), backgroundColor: CHART_COLORS.orange + 'cc', borderRadius: 6 },
-    ], '综合净利率(%)');
+    ], '综合净利率(%)', value => fuelMarginText(value / 100));
   }
 
   /* ---- 模块二：充电（仅展示 type=charge 的场景） ---- */
